@@ -76,22 +76,28 @@ inside the image.
 
 ## Try it on your laptop
 
-To look around before you buy a server, a single compose file runs the
-prebuilt image with MariaDB and Valkey and creates a site for you (same
-registry access as above):
+To look around before you buy a server, clone the repository. Compose
+builds the checked-out Kamra source with Frappe and payments and starts
+MariaDB and Valkey; it does not need GHCR access. Allow 20–45 minutes
+for the first build and allocate sufficient memory and disk to Docker.
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/compose/quickstart.yaml
+git clone https://github.com/Kamra-PMS/kamra-pms.git
+cd kamra-pms
 export KAMRA_ADMIN_PASSWORD='pick-a-password'
 export KAMRA_DB_PASSWORD="$(openssl rand -hex 16)"
-docker compose -f quickstart.yaml up -d
-docker compose -f quickstart.yaml logs -f create-site   # wait for "Kamra is ready"
+docker compose up -d --build
+docker compose logs -f create-site   # wait for "Kamra is ready"
 ```
 
 Open <http://localhost:8080/kamra> and sign in as `Administrator` with
 `KAMRA_ADMIN_PASSWORD`. Nothing is published beyond `127.0.0.1`.
-`docker compose -f quickstart.yaml down -v` deletes it all. This is for
-evaluation - use the installer for a real hotel.
+Keep both passwords for subsequent runs; in particular, changing the
+environment variable does not change the existing database password.
+Alternatively, store them in the Git-ignored root `.env` file.
+`docker compose down` keeps the data; `docker compose down -v` deletes
+it all. Rebuilding does not migrate an existing site automatically.
+This is for evaluation - use the installer for a real hotel.
 
 ## Sign in and set up
 

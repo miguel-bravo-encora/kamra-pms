@@ -58,12 +58,31 @@ reference).
 
 ## Try it locally
 
-[`compose/quickstart.yaml`](compose/quickstart.yaml) runs the prebuilt
-image + MariaDB + Valkey (Redis-compatible cache/queue) and creates a
-site — `docker compose -f quickstart.yaml up -d`, then
-<http://localhost:8080/kamra>. It needs `KAMRA_ADMIN_PASSWORD` and
-`KAMRA_DB_PASSWORD` in the environment (no default secrets) and, while
-the package is private, `docker login ghcr.io`. Evaluation only.
+From the repository root, Compose builds the checked-out Kamra source
+with Frappe and payments, starts MariaDB and Valkey, and creates a site.
+No GHCR login is required. The initial build downloads dependencies and
+can take 20–45 minutes; allocate enough Docker memory and disk as above.
+
+```bash
+export KAMRA_ADMIN_PASSWORD='choose-a-password'
+export KAMRA_DB_PASSWORD="$(openssl rand -hex 16)"
+docker compose up -d --build
+docker compose logs -f create-site
+```
+
+Wait for `Kamra is ready`, then open <http://localhost:8080/kamra> and
+sign in as `Administrator`. Keep both passwords: the database password
+must remain the same for the existing database volume. They can instead
+be set in a root `.env` file, which is ignored by Git. The optional
+`KAMRA_HTTP_PORT`, `KAMRA_BIND`, and `KAMRA_SITE` variables default to
+`8080`, `127.0.0.1`, and `kamra.localhost`, respectively.
+
+`docker compose down` stops the stack without deleting data;
+`docker compose down -v` **deletes the database and site**. Rebuild with
+`docker compose up -d --build` after source changes; existing sites are
+not automatically migrated. This setup is for local evaluation, not a
+production hotel. The legacy `compose/quickstart.yaml` is a compatibility
+entry point and requires the complete checkout and Compose 2.20 or newer.
 
 Hit `unauthorized` on GHCR? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and
 the copy-paste reply for GitHub reports.

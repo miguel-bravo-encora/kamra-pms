@@ -2,6 +2,75 @@
   <img src="branding/png/kamra-mark-512.png" width="96" alt="Kamra, open-source hotel PMS" />
 </p>
 
+## TL;DR — run it locally
+
+For local evaluation, Docker Compose builds Kamra from this checkout; it
+does not require access to the private GHCR image. Install Docker with
+Compose and Git first. The first build downloads Frappe and its
+dependencies and may take 20–45 minutes; allow sufficient Docker memory
+and disk (8 GB RAM and 40 GB disk recommended).
+
+```bash
+git clone https://github.com/Kamra-PMS/kamra-pms.git
+cd kamra-pms
+```
+
+Create a root `.env` file with your own passwords. For example, generate a
+database password with `openssl rand -hex 16` and save it alongside the
+administrator password:
+
+```dotenv
+KAMRA_ADMIN_PASSWORD=replace-with-your-admin-password
+KAMRA_DB_PASSWORD=replace-with-your-generated-database-password
+```
+
+Keep this Git-ignored file private. The database password must stay the
+same for an existing database volume; changing the admin variable later
+does not change an existing user's password.
+
+```bash
+docker compose up -d --build
+docker compose logs -f create-site
+```
+
+Wait for `Kamra is ready`, then stop following the logs with `Ctrl+C`.
+Open <http://localhost:8080/kamra> and sign in as `Administrator` with
+the password you set above.
+
+To add sample users, roles, properties, rooms, guests and reservations,
+run these commands from the repository root after startup:
+
+```bash
+docker compose exec backend bench --site kamra.localhost execute kamra.scripts.seed_users.execute
+docker compose exec backend bench --site kamra.localhost execute kamra.scripts.seed_demo.execute
+```
+
+The demo contains three properties, including a 14-room hotel. It enables
+demo mode and creates accounts with public, known passwords; for example,
+`admin@kamra.local` / `KamraAdmin1!`. Use this data only for evaluation,
+not with real guests or payments. The seeds may update demo permissions and
+content; existing demo users' passwords are not reset. See
+[docs-dev.md](docs-dev.md)
+for other accounts.
+
+Optionally add historical stays, billing and night audits for the demo
+hotel (this can take several minutes):
+
+```bash
+docker compose exec backend bench --site kamra.localhost execute kamra.scripts.seed_history.execute
+```
+
+The history seed skips the hotel if a night audit already exists and can
+commit data incrementally. If `KAMRA_SITE` is customized, use that site
+name instead of `kamra.localhost` in the seed commands.
+
+`docker compose down` stops the stack and keeps its data;
+`docker compose down -v` **deletes the database and site**. Rebuilding
+does not automatically migrate existing sites. For production deployment,
+see the VPS guide below.
+
+---
+
 <h1 align="center">Kamra PMS</h1>
 
 <p align="center">

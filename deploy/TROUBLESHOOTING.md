@@ -12,8 +12,9 @@ Head "https://ghcr.io/v2/kamra-pms/kamra/manifests/latest": unauthorized
 
 The prebuilt image package is **private** for now, and this server is not
 logged in to `ghcr.io` (or its token lacks `read:packages`). Pull mode
-(`KAMRA_PULL=1` / `KAMRA_TAG=…`) and `deploy/compose/quickstart.yaml` need
-registry access; the current installer then falls back to building.
+(`KAMRA_PULL=1` / `KAMRA_TAG=…`) needs registry access; the current
+installer then falls back to building. The local Compose setup builds
+from the checkout and does not need GHCR access.
 
 **Fix**
 
