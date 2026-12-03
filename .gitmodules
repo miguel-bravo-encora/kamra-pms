@@ -1,0 +1,3 @@
+[submodule "providers/pms/kamra/repo"]
+	path = providers/pms/kamra/repo
+	url = https://github.com/miguel-bravo-encora/kamra-pms
