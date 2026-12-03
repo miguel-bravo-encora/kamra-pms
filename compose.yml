@@ -1,0 +1,18 @@
+include:
+  - path: providers/pms/kamra/compose.yml
+
+services:
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${LAB_PORT:-8080}:8080"
+    volumes:
+      - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - lab-net
+
+networks:
+  lab-net:
+    name: hospitality-lab_lab-net
+    driver: bridge

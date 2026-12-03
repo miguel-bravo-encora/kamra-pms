@@ -1,0 +1,5 @@
+# Frappe selects its site from Host and uses root-relative asset/API paths.
+# Keep the root path intact; access Kamra at http://pms.localhost:<LAB_PORT>.
+http://pms.localhost:8080 {
+	reverse_proxy pms-backend:8080
+}

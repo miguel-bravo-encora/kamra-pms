@@ -1,0 +1,83 @@
+# Hospitality Lab
+
+## Run locally
+
+The lab runs with Docker Compose. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (including the Compose plugin), Git, and `make`.
+
+Clone the repository and initialize the Kamra submodule:
+
+```bash
+git clone git@github.coforge:EncoraSparkProgram/hospitality-lab.git
+cd hospitality-lab
+git submodule update --init --recursive
+```
+
+Create your local environment file and set unique passwords:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` and replace `KAMRA_ADMIN_PASSWORD` and `KAMRA_DB_PASSWORD` with values for your local instance. `.env` is ignored by Git and should not be committed.
+
+Start the stack:
+
+```bash
+make up
+```
+
+The first startup builds Kamra and initializes its site, so it can take a few minutes. Follow startup with `make logs` and check service state with `make status`.
+
+Open the site at [http://pms.localhost:8080/kamra](http://pms.localhost:8080/kamra) and sign in as `Administrator` using the `KAMRA_ADMIN_PASSWORD` value from `.env`. The API ping endpoint is available at `http://pms.localhost:8080/api/method/ping`.
+
+Frappe selects the site from the HTTP `Host` header and uses root-relative paths for its assets and APIs. The gateway therefore serves Kamra at the `pms.localhost` host without stripping a `/pms` path prefix. If you change `LAB_PORT` in `.env`, use that port instead of `8080`.
+
+Stop the services while retaining their data:
+
+```bash
+make down
+```
+
+To remove the services and their named volumes, including the database and site data, run:
+
+```bash
+make reset
+```
+
+This permanently deletes the local lab data.
+
+## About the project
+
+Hospitality Lab is a local environment for demos, integration testing, and AI-agent workflows across a hospitality technology stack. It brings together a Property Management System (PMS), a Customer Data Platform (CDP), a reverse-proxy gateway, an event synchronization bridge, and Model Context Protocol (MCP) servers using Docker Compose.
+
+The PMS is the operational source of truth for rooms, rates, availability, bookings, and guest check-ins. The CDP receives behavioral events and supports profiles and segmentation. Provider profiles are intended to make PMS and CDP implementations replaceable without changing the stable, vendor-neutral interfaces exposed by the lab's core services.
+
+The current root Compose stack includes the Kamra PMS provider and Caddy gateway. Kamra runs with MariaDB and Valkey and is exposed through the gateway; its internal services do not bind host ports directly. Other provider and integration directories show the intended architecture, but are not all included in the running stack yet.
+
+## Repository layout
+
+- `compose.yml` and `Makefile` — local Compose entry point and common lifecycle commands.
+- `gateway/` — Caddy routing for externally accessible services.
+- `providers/pms/` and `providers/cdp/` — provider-specific Compose definitions and configuration.
+- `services/sync-bridge/` — adapters for normalizing PMS events and delivering them to a CDP.
+- `services/mcp/` — vendor-neutral PMS and CDP MCP tools backed by provider adapters.
+- `fixtures/data/` — canonical YAML for properties, guests, and guest-lifecycle scenarios.
+- `fixtures/seeder/` — API-driven fixture seeding; provider databases are not written directly.
+
+## Design principles
+
+- **Local-first:** Run the stack with Docker Compose and the Makefile; no Kubernetes or cloud services are required.
+- **Provider-agnostic core:** Vendor-specific behavior belongs in provider adapters, while gateway, synchronization, fixtures, and MCP contracts remain stable across providers.
+- **API-only integration and seeding:** Services communicate with providers through HTTP/REST APIs rather than accessing provider databases directly.
+- **Replaceable providers:** PMS and CDP implementations use matching Compose profiles so supported combinations can be selected independently.
+- **Ephemeral mocks:** Mock PMS and CDP services keep state in memory and reset when their containers restart.
+
+## Useful commands
+
+| Command | Description |
+| --- | --- |
+| `make up` | Start the configured Compose stack in the background. |
+| `make down` | Stop and remove containers, retaining named volumes. |
+| `make logs` | Follow Compose service logs. |
+| `make status` | Show Compose service status. |
+| `make reset` | Stop services and delete named volumes and local service data. |
