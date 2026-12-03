@@ -1,5 +1,6 @@
 include:
   - path: providers/pms/kamra/compose.yml
+  - path: providers/cdp/unomi/compose.yml
 
 services:
   gateway:

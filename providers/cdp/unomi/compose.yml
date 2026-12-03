@@ -1,0 +1,58 @@
+services:
+  unomi-elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.0.3
+    profiles: ["cdp-unomi"]
+    restart: unless-stopped
+    networks:
+      - lab-net
+    environment:
+      - discovery.type=single-node
+      - cluster.name=contextElasticSearch
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    volumes:
+      - unomi_es_data:/usr/share/elasticsearch/data
+
+  unomi:
+    image: apache/unomi:3.0.2-SNAPSHOT
+    profiles: ["cdp-unomi"]
+    restart: unless-stopped
+    networks:
+      lab-net:
+        aliases:
+          - cdp-backend
+    environment:
+      - UNOMI_ELASTICSEARCH_ADDRESSES=unomi-elasticsearch:9200
+      - UNOMI_THIRDPARTY_PROVIDER1_IPADDRESSES=0.0.0.0/0,::1,127.0.0.1
+      - UNOMI_USER=${UNOMI_USER:-karaf}
+      - UNOMI_PASSWORD=${UNOMI_PASSWORD:-karaf}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -u \"$$UNOMI_USER:$$UNOMI_PASSWORD\" http://localhost:8181/cxs/cluster >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    depends_on:
+      unomi-elasticsearch:
+        condition: service_healthy
+
+  unomi-ui:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    profiles: ["cdp-unomi"]
+    restart: unless-stopped
+    networks:
+      - lab-net
+    depends_on:
+      unomi:
+        condition: service_healthy
+
+volumes:
+  unomi_es_data:

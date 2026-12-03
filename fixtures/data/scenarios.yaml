@@ -1,0 +1,334 @@
+# End-to-end guest lifecycle arcs pairing PMS operational mutations with CDP behavioral events.
+# All dates/timestamps are relative to the moment `make seed` executes.
+
+cdp_segments:
+  - id: luxury-intent
+    name: Luxury Intent
+    description: Guests who viewed a Penthouse Suite 2+ times or booked a suite.
+    condition:
+      property: suite_views
+      operator: greaterThanOrEqual
+      value: 2
+
+  - id: in-house-guests
+    name: In-House Guests
+    description: Guests currently checked into a property.
+    condition:
+      property: in_house
+      operator: equals
+      value: true
+
+  - id: abandoned-checkout
+    name: Abandoned Checkout
+    description: Visitors who dropped out of checkout without a confirmed booking.
+    condition:
+      property: checkout_abandoned
+      operator: equals
+      value: true
+
+  - id: family-travelers
+    name: Family Travelers
+    description: Guests searching or booking with children.
+    condition:
+      property: has_kids
+      operator: equals
+      value: true
+
+  - id: service-recovery
+    name: Service Recovery
+    description: Guests who submitted an NPS score <= 6; suppress promotional upsells.
+    condition:
+      property: service_recovery_flag
+      operator: equals
+      value: true
+
+scenarios:
+  - id: arc_01_anonymous_to_known_luxury
+    name: James Bond — Anonymous-to-Known Luxury Conversion
+    guest_ref: GUEST-001
+    steps:
+      - target: cdp
+        event: search_availability
+        offset_hours: -48
+        anonymous: true
+        payload:
+          property_code: PROP-BUDAPEST
+          check_in_offset_days: 3
+          nights: 4
+          adults: 2
+          has_kids: false
+
+      - target: cdp
+        event: view_room_type
+        offset_hours: -47
+        anonymous: true
+        payload:
+          property_code: PROP-BUDAPEST
+          room_type: STE-MENDLS
+          rate_plan: PKG-WELLNESS
+          view_count: 1
+
+      - target: cdp
+        event: view_room_type
+        offset_hours: -36
+        anonymous: true
+        payload:
+          property_code: PROP-BUDAPEST
+          room_type: STE-MENDLS
+          rate_plan: PKG-WELLNESS
+          view_count: 2
+
+      - target: cdp
+        event: view_room_type
+        offset_hours: -25
+        anonymous: true
+        payload:
+          property_code: PROP-BUDAPEST
+          room_type: STE-MENDLS
+          rate_plan: PKG-WELLNESS
+          view_count: 3
+
+      - target: pms
+        action: create_booking
+        offset_hours: -24
+        payload:
+          booking_ref: BK-1001
+          property_code: PROP-BUDAPEST
+          room_type: STE-MENDLS
+          room_number: "301"
+          rate_plan: PKG-WELLNESS
+          check_in_offset_days: 3
+          check_out_offset_days: 7
+          adults: 2
+          children: 0
+          status: confirmed
+          total_amount: 2620.00
+
+      - target: cdp
+        event: booking_confirmed
+        offset_hours: -24
+        stitch_identity: true
+        payload:
+          booking_ref: BK-1001
+          property_code: PROP-BUDAPEST
+          room_type: STE-MENDLS
+          total_amount: 2620.00
+          traits_update:
+            suite_views: 3
+            lifetime_value: 2620.00
+            in_house: false
+            preferred_room_type: STE-MENDLS
+
+  - id: arc_02_in_house_business_vip
+    name: Tony Stark — Live In-House Business Trip & Ancillary Spend
+    guest_ref: GUEST-002
+    steps:
+      - target: pms
+        action: create_booking
+        offset_hours: -120
+        payload:
+          booking_ref: BK-1002
+          property_code: PROP-CONTINENTAL
+          room_type: EXEC-KING
+          room_number: "401"
+          rate_plan: CORP-TECH
+          check_in_offset_days: -1
+          check_out_offset_days: 2
+          adults: 1
+          children: 0
+          status: checked_in
+          total_amount: 699.60
+
+      - target: cdp
+        event: booking_confirmed
+        offset_hours: -120
+        stitch_identity: true
+        payload:
+          booking_ref: BK-1002
+          property_code: PROP-CONTINENTAL
+          room_type: EXEC-KING
+          total_amount: 699.60
+          traits_update:
+            lifetime_value: 4200.00
+            corporate_account: true
+
+      - target: pms
+        action: check_in
+        offset_hours: -20
+        payload:
+          booking_ref: BK-1002
+          room_number: "401"
+
+      - target: cdp
+        event: guest_checked_in
+        offset_hours: -20
+        payload:
+          booking_ref: BK-1002
+          property_code: PROP-CONTINENTAL
+          room_number: "401"
+          traits_update:
+            in_house: true
+            active_property: PROP-CONTINENTAL
+            active_room: "401"
+
+      - target: pms
+        action: add_folio_charge
+        offset_hours: -6
+        payload:
+          booking_ref: BK-1002
+          item_code: DINING-SHAWARMA
+          amount: 95.00
+
+      - target: pms
+        action: add_folio_charge
+        offset_hours: -2
+        payload:
+          booking_ref: BK-1002
+          item_code: LATE-CHECKOUT
+          amount: 55.00
+
+      - target: cdp
+        event: folio_charge_added
+        offset_hours: -2
+        payload:
+          booking_ref: BK-1002
+          categories: [dining, late_checkout]
+          amount: 150.00
+          traits_update:
+            lifetime_value: 4350.00
+            ancillary_affinity: [dining, late_checkout]
+
+  - id: arc_03_family_pre_arrival
+    name: The Simpsons — Family Vacation Pre-Arrival Stay
+    guest_ref: GUEST-003
+    steps:
+      - target: cdp
+        event: search_availability
+        offset_hours: -72
+        anonymous: true
+        payload:
+          property_code: PROP-BUDAPEST
+          check_in_offset_days: 7
+          nights: 4
+          adults: 2
+          has_kids: true
+
+      - target: pms
+        action: create_booking
+        offset_hours: -70
+        payload:
+          booking_ref: BK-1003
+          property_code: PROP-BUDAPEST
+          room_type: DLX-FAMILY
+          room_number: "201"
+          rate_plan: ADV-14
+          check_in_offset_days: 7
+          check_out_offset_days: 11
+          adults: 2
+          children: 3
+          status: confirmed
+          total_amount: 1054.00
+
+      - target: cdp
+        event: booking_confirmed
+        offset_hours: -70
+        stitch_identity: true
+        payload:
+          booking_ref: BK-1003
+          property_code: PROP-BUDAPEST
+          room_type: DLX-FAMILY
+          total_amount: 1054.00
+          traits_update:
+            has_kids: true
+            in_house: false
+            lifetime_value: 1054.00
+
+  - id: arc_04_service_recovery
+    name: Gregory House — Post-Stay Low NPS & Promo Suppression
+    guest_ref: GUEST-004
+    steps:
+      - target: pms
+        action: create_booking
+        offset_hours: -168
+        payload:
+          booking_ref: BK-1004
+          property_code: PROP-CONTINENTAL
+          room_type: STUDIO-TWIN
+          room_number: "501"
+          rate_plan: BAR
+          check_in_offset_days: -4
+          check_out_offset_days: -1
+          adults: 1
+          children: 0
+          status: checked_out
+          total_amount: 585.00
+
+      - target: pms
+        action: check_out
+        offset_hours: -24
+        payload:
+          booking_ref: BK-1004
+          room_number: "501"
+
+      - target: cdp
+        event: guest_checked_out
+        offset_hours: -24
+        stitch_identity: true
+        payload:
+          booking_ref: BK-1004
+          property_code: PROP-CONTINENTAL
+          final_folio_total: 585.00
+          traits_update:
+            in_house: false
+            lifetime_value: 585.00
+
+      - target: cdp
+        event: feedback_submitted
+        offset_hours: -12
+        payload:
+          booking_ref: BK-1004
+          nps_score: 2
+          issue_reported: hvac_noise
+          comment: "HVAC unit rattled all night in room 501. Everybody lies about soundproof walls."
+          traits_update:
+            last_nps_score: 2
+            service_recovery_flag: true
+            suppress_promos: true
+
+  - id: arc_05_abandoned_checkout
+    name: Michael Scott — Abandoned Checkout (CDP-Only Visitor)
+    guest_ref: GUEST-005
+    steps:
+      - target: cdp
+        event: search_availability
+        offset_hours: -5
+        anonymous: true
+        payload:
+          property_code: PROP-BUDAPEST
+          check_in_offset_days: 10
+          nights: 2
+          adults: 2
+          has_kids: false
+
+      - target: cdp
+        event: view_room_type
+        offset_hours: -4
+        anonymous: true
+        payload:
+          property_code: PROP-BUDAPEST
+          room_type: DLX-FAMILY
+          rate_plan: BAR
+          view_count: 2
+
+      - target: cdp
+        event: abandon_checkout
+        offset_hours: -3
+        anonymous: false
+        payload:
+          property_code: PROP-BUDAPEST
+          selected_room: DLX-FAMILY
+          quoted_price: 620.00
+          step_dropped: payment_details
+          traits_update:
+            checkout_abandoned: true
+            in_house: false

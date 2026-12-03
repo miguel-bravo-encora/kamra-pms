@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unomi CDP Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Unomi CDP Dashboard</h1>
+      <form id="credentials">
+        <label>User <input id="username" value="karaf" autocomplete="username" required></label>
+        <label>Password <input id="password" type="password" value="karaf" autocomplete="current-password" required></label>
+        <button>Connect</button>
+      </form>
+    </header>
+    <p class="notice">Local demo credentials are sent over HTTP. Use only on a trusted local network.</p>
+    <nav aria-label="Dashboard views">
+      <button data-view="profiles" aria-pressed="true">Profiles</button>
+      <button data-view="segments" aria-pressed="false">Segments</button>
+      <button data-view="events" aria-pressed="false">Events</button>
+      <button data-view="rules" aria-pressed="false">Rules</button>
+    </nav>
+    <section>
+      <div class="toolbar">
+        <h2 id="heading">Profiles</h2>
+        <button id="refresh">Refresh</button>
+      </div>
+      <form id="search">
+        <label>Search profiles <input id="query" placeholder="Search text"></label>
+        <button>Search</button>
+      </form>
+      <p id="status" role="status"></p>
+      <div id="results"></div>
+      <div id="details"></div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,142 @@
+# Canonical property inventory for Hospitality Lab (pop-culture themed).
+# Uses valid ISO country/currency codes so Frappe/Kamra link validation succeeds.
+
+currency: USD
+
+properties:
+  - code: PROP-BUDAPEST
+    name: The Grand Budapest Hotel
+    category: resort
+    city: St. Moritz
+    country: CH
+    timezone: Europe/Zurich
+    check_in_time: "15:00"
+    check_out_time: "11:00"
+    room_types:
+      - code: STD-KING
+        name: Lobby Boy Standard King
+        base_rate: 220.00
+        max_adults: 2
+        max_children: 1
+        amenities: [wifi, alpine_view, coffee_maker]
+      - code: DLX-FAMILY
+        name: Alpine Family Suite
+        base_rate: 310.00
+        max_adults: 2
+        max_children: 3
+        amenities: [wifi, balcony, fireplace, mini_fridge, connecting_door]
+      - code: STE-MENDLS
+        name: Grand Penthouse Suite
+        base_rate: 580.00
+        max_adults: 4
+        max_children: 2
+        amenities: [wifi, panoramic_terrace, soaking_tub, fireplace, private_concierge]
+    rooms:
+      - number: "101"
+        room_type: STD-KING
+        floor: 1
+        housekeeping_status: clean
+      - number: "102"
+        room_type: STD-KING
+        floor: 1
+        housekeeping_status: clean
+      - number: "201"
+        room_type: DLX-FAMILY
+        floor: 2
+        housekeeping_status: clean
+      - number: "202"
+        room_type: DLX-FAMILY
+        floor: 2
+        housekeeping_status: clean
+      - number: "301"
+        room_type: STE-MENDLS
+        floor: 3
+        housekeeping_status: inspected
+      - number: "302"
+        room_type: STE-MENDLS
+        floor: 3
+        housekeeping_status: inspected
+
+  - code: PROP-CONTINENTAL
+    name: The Continental Hotel
+    category: business
+    city: New York
+    country: US
+    timezone: America/New_York
+    check_in_time: "15:00"
+    check_out_time: "12:00"
+    room_types:
+      - code: EXEC-KING
+        name: Executive Gold Coin King
+        base_rate: 265.00
+        max_adults: 2
+        max_children: 0
+        amenities: [wifi, ergonomic_desk, espresso_machine, lounge_access]
+      - code: STUDIO-TWIN
+        name: Manhattan Studio Twin
+        base_rate: 195.00
+        max_adults: 2
+        max_children: 1
+        amenities: [wifi, smart_tv, rain_shower]
+    rooms:
+      - number: "401"
+        room_type: EXEC-KING
+        floor: 4
+        housekeeping_status: inspected
+      - number: "402"
+        room_type: EXEC-KING
+        floor: 4
+        housekeeping_status: clean
+      - number: "501"
+        room_type: STUDIO-TWIN
+        floor: 5
+        housekeeping_status: dirty
+      - number: "502"
+        room_type: STUDIO-TWIN
+        floor: 5
+        housekeeping_status: clean
+
+rate_plans:
+  - code: BAR
+    name: Best Available Rate
+    discount_pct: 0
+    refundable: true
+    cancellation_hours: 24
+  - code: ADV-14
+    name: Advance Purchase (14 Days)
+    discount_pct: 15
+    refundable: false
+    cancellation_hours: 0
+  - code: CORP-TECH
+    name: Corporate Preferred
+    discount_pct: 12
+    refundable: true
+    cancellation_hours: 6
+  - code: PKG-WELLNESS
+    name: Alpine Spa & Wellness Escape
+    discount_pct: 0
+    surcharge_per_night: 75.00
+    refundable: true
+    cancellation_hours: 48
+
+ancillary_items:
+  - code: SPA-THERMAL
+    name: Thermal Bath & Spa Session
+    category: spa
+    price: 160.00
+  - code: DINING-SHAWARMA
+    name: Executive Room Service & Shawarma Platter
+    category: dining
+    price: 95.00
+  - code: LATE-CHECKOUT
+    name: Late Checkout (3 PM)
+    category: late_checkout
+    price: 55.00
+  - code: MENDLS-BOX
+    name: Mendl's Courtesan au Chocolat Box
+    category: dining
+    price: 45.00
+  - code: AIRPORT-TRANSFER
+    name: Private Chauffeur Transfer
+    category: transport
+    price: 120.00

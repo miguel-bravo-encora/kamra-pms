@@ -3,3 +3,14 @@
 http://pms.localhost:8080 {
 	reverse_proxy pms-backend:8080
 }
+
+http://cdp.localhost:8080 {
+	redir /ui/unomi /ui/unomi/ 308
+	handle_path /ui/unomi/* {
+		reverse_proxy unomi-ui:80
+	}
+	handle_path /cdp/* {
+		reverse_proxy cdp-backend:8181
+	}
+	respond "Not found" 404
+}

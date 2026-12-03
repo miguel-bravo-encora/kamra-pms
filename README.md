@@ -26,11 +26,25 @@ Start the stack:
 make up
 ```
 
-The first startup builds Kamra and initializes its site, so it can take a few minutes. Follow startup with `make logs` and check service state with `make status`.
+The first startup builds Kamra and initializes its site, and Unomi waits for Elasticsearch, so it can take a few minutes. Follow startup with `make logs` and check service state with `make status`.
 
 Open the site at [http://pms.localhost:8080/kamra](http://pms.localhost:8080/kamra) and sign in as `Administrator` using the `KAMRA_ADMIN_PASSWORD` value from `.env`. The API ping endpoint is available at `http://pms.localhost:8080/api/method/ping`.
 
 Frappe selects the site from the HTTP `Host` header and uses root-relative paths for its assets and APIs. The gateway therefore serves Kamra at the `pms.localhost` host without stripping a `/pms` path prefix. If you change `LAB_PORT` in `.env`, use that port instead of `8080`.
+
+The Unomi dashboard is at [http://cdp.localhost:8080/ui/unomi/](http://cdp.localhost:8080/ui/unomi/). Its API is available at [http://cdp.localhost:8080/cdp/cxs/segments](http://cdp.localhost:8080/cdp/cxs/segments), for example:
+
+```bash
+curl -u karaf:karaf http://cdp.localhost:8080/cdp/cxs/segments
+```
+
+The local Unomi image defaults to `karaf` / `karaf`. Enter different existing Unomi Basic Auth credentials in the dashboard if needed. `UNOMI_USER` and `UNOMI_PASSWORD` configure the readiness check; changing them does not create or change an account in Unomi. These endpoints use unencrypted HTTP and default credentials, so use them only on a trusted local network.
+
+To run Unomi without Kamra, use `COMPOSE_PROFILES=cdp-unomi make up`. To run both, use `COMPOSE_PROFILES=pms-kamra,cdp-unomi make up`. If Elasticsearch 9.0.3 is already in Podman's image store but unavailable to Docker, import it without downloading it again:
+
+```bash
+podman save docker.elastic.co/elasticsearch/elasticsearch:9.0.3 | docker load
+```
 
 Stop the services while retaining their data:
 
@@ -52,7 +66,7 @@ Hospitality Lab is a local environment for demos, integration testing, and AI-ag
 
 The PMS is the operational source of truth for rooms, rates, availability, bookings, and guest check-ins. The CDP receives behavioral events and supports profiles and segmentation. Provider profiles are intended to make PMS and CDP implementations replaceable without changing the stable, vendor-neutral interfaces exposed by the lab's core services.
 
-The current root Compose stack includes the Kamra PMS provider and Caddy gateway. Kamra runs with MariaDB and Valkey and is exposed through the gateway; its internal services do not bind host ports directly. Other provider and integration directories show the intended architecture, but are not all included in the running stack yet.
+The current root Compose stack includes Kamra, Unomi, and the Caddy gateway. Kamra runs with MariaDB and Valkey; Unomi runs with Elasticsearch. Both are exposed through the gateway, and their internal services do not bind host ports directly. Other provider and integration directories show the intended architecture, but are not all included in the running stack yet.
 
 ## Repository layout
 

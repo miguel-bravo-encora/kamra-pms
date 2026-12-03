@@ -1,0 +1,70 @@
+# Pop-culture guest personas mapped to distinct PMS + CDP lifecycle states.
+
+guests:
+  - external_id: GUEST-001
+    first_name: James
+    last_name: Bond
+    email: james.bond@mi6.example.com
+    phone: "+44-20-7946-0007"
+    nationality: GB
+    loyalty_tier: gold
+    anonymous_session_id: sess_anon_007
+    persona_notes: "High-intent undercover luxury traveler; tests anonymous-to-known identity stitching."
+    preferences:
+      bed_type: king
+      drink: vodka_martini_shaken
+      interests: [wellness, fine_dining, casino]
+
+  - external_id: GUEST-002
+    first_name: Tony
+    last_name: Stark
+    email: tony.stark@starkindustries.example.com
+    phone: "+1-212-555-3000"
+    nationality: US
+    loyalty_tier: platinum
+    anonymous_session_id: sess_anon_stark_002
+    persona_notes: "Corporate VIP currently in-house on a business trip; tests live occupancy & ancillary spend."
+    preferences:
+      bed_type: king
+      floor: top
+      interests: [gigabit_wifi, late_checkout, room_service]
+
+  - external_id: GUEST-003
+    first_name: Homer
+    last_name: Simpson
+    email: homer.simpson@springfield.example.com
+    phone: "+1-939-555-0113"
+    nationality: US
+    loyalty_tier: silver
+    anonymous_session_id: sess_anon_simpson_003
+    persona_notes: "Family vacationer traveling with Marge and the kids; tests pre-arrival family targeting."
+    preferences:
+      bed_type: double_queen
+      connecting_room: true
+      interests: [family_activities, buffet, donuts]
+
+  - external_id: GUEST-004
+    first_name: Gregory
+    last_name: House
+    email: gregory.house@ppth.example.com
+    phone: "+1-609-555-0199"
+    nationality: US
+    loyalty_tier: silver
+    anonymous_session_id: sess_anon_house_004
+    persona_notes: "Recently checked-out cynical guest with low NPS; tests Service Recovery & promo suppression."
+    preferences:
+      bed_type: king
+      quiet_room: true
+      interests: [quiet_stay, do_not_disturb]
+
+  - external_id: GUEST-005
+    first_name: Michael
+    last_name: Scott
+    email: michael.scott@dundermifflin.example.com
+    phone: "+1-570-555-0142"
+    nationality: US
+    loyalty_tier: none
+    anonymous_session_id: sess_anon_scott_005
+    persona_notes: "Checkout abandoner with no PMS booking; tests CDP-only re-engagement segment."
+    preferences:
+      interests: [weekend_getaway, conference_rooms]
