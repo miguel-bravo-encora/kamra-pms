@@ -1,4 +1,4 @@
-.PHONY: up down logs reset status
+.PHONY: up down logs reset status seed-pms seed-cdp seed
 
 up:
 	docker compose up -d
@@ -14,3 +14,11 @@ reset:
 
 status:
 	docker compose ps
+
+seed-pms:
+	docker compose --profile tools run --build --rm seeder uv run python seed_pms.py
+
+seed-cdp:
+	docker compose --profile tools run --build --rm seeder uv run python seed_cdp.py
+
+seed: seed-pms seed-cdp

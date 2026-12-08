@@ -40,6 +40,20 @@ curl -u karaf:karaf http://cdp.localhost:8080/cdp/cxs/segments
 
 The local Unomi image defaults to `karaf` / `karaf`. Enter different existing Unomi Basic Auth credentials in the dashboard if needed. `UNOMI_USER` and `UNOMI_PASSWORD` configure the readiness check; changing them does not create or change an account in Unomi. These endpoints use unencrypted HTTP and default credentials, so use them only on a trusted local network.
 
+Seed the configured PMS and CDP baselines independently, or run both in order:
+
+```bash
+make seed-pms
+make seed-cdp
+make seed
+```
+
+Both seeders use provider HTTP APIs, never provider databases, and can be re-run safely.
+Each run appends progress and errors to `logs/seeder/seed_pms.log` or
+`logs/seeder/seed_cdp.log` as well as printing them to the terminal. Logs can
+contain fixture identifiers and provider error details; keep them private.
+For local runs outside Docker, `SEEDER_LOG_DIR` overrides `logs/seeder`.
+
 To run Unomi without Kamra, use `COMPOSE_PROFILES=cdp-unomi make up`. To run both, use `COMPOSE_PROFILES=pms-kamra,cdp-unomi make up`. If Elasticsearch 9.0.3 is already in Podman's image store but unavailable to Docker, import it without downloading it again:
 
 ```bash
@@ -94,4 +108,7 @@ The current root Compose stack includes Kamra, Unomi, and the Caddy gateway. Kam
 | `make down` | Stop and remove containers, retaining named volumes. |
 | `make logs` | Follow Compose service logs. |
 | `make status` | Show Compose service status. |
+| `make seed-pms` | Seed the active PMS through its HTTP API. |
+| `make seed-cdp` | Seed the active CDP through its HTTP API. |
+| `make seed` | Seed the PMS, then the CDP. |
 | `make reset` | Stop services and delete named volumes and local service data. |

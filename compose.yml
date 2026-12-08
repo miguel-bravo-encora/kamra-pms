@@ -11,7 +11,32 @@ services:
     volumes:
       - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
     networks:
+      lab-net:
+        aliases:
+          - pms.localhost
+          - cdp.localhost
+
+  seeder:
+    build:
+      context: ./fixtures/seeder
+    profiles: ["tools"]
+    networks:
       - lab-net
+    volumes:
+      - ./fixtures/data:/app/data:ro
+      - ./logs/seeder:/app/logs
+    environment:
+      PMS_PROVIDER: ${PMS_PROVIDER:-kamra}
+      CDP_PROVIDER: ${CDP_PROVIDER:-unomi}
+      SEEDER_LOG_DIR: /app/logs
+      PMS_URL: http://pms.localhost:8080
+      CDP_URL: http://cdp.localhost:8080/cdp
+      KAMRA_SITE: ${KAMRA_SITE:-pms.localhost}
+      UNOMI_SITE: ${UNOMI_SITE:-cdp.localhost}
+      KAMRA_USER: ${KAMRA_USER:-Administrator}
+      KAMRA_ADMIN_PASSWORD: ${KAMRA_ADMIN_PASSWORD:?Set KAMRA_ADMIN_PASSWORD in .env}
+      UNOMI_USER: ${UNOMI_USER:-karaf}
+      UNOMI_PASSWORD: ${UNOMI_PASSWORD:-karaf}
 
 networks:
   lab-net:
