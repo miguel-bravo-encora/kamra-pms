@@ -272,3 +272,5 @@ Check out,Check-out
 Discounts and allowances,Descuentos y bonificaciones
 "{0} is not a Kamra language.","{0} no es un idioma de Kamra."
 "{0} is switched off. Turn it on from Languages in Settings.","{0} está desactivado. Actívelo en Idiomas, dentro de Configuración."
+"A booking can't be created as {0}. Book it, then use Check in / Check out / Cancel.",No se puede crear una reserva como {0}. Resérvala y luego usa Check-in / Check-out / Cancelar.
+Invalid booking status,Estado de reserva no válido

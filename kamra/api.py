@@ -7078,6 +7078,22 @@ def _stay_slot(check_in_date, check_out_date, t_in=None, t_out=None):
 	return t_in, t_out
 
 
+# The statuses a new booking may start in. Anything past arrival (Checked In
+# / Checked Out) or terminal (Cancelled / No Show) has its own flow with its
+# own side effects - room occupied and folio opened at check-in, bill settled
+# at check-out - which a status set at insert would skip (see #562).
+BOOKING_INITIAL_STATUSES = ("Inquiry", "Quoted", "Requested", "Held",
+                            "Pending Payment", "Confirmed")
+
+
+def _assert_initial_booking_status(status: str | None) -> None:
+	if status and status not in BOOKING_INITIAL_STATUSES:
+		frappe.throw(
+			_("A booking can't be created as {0}. Book it, then use Check in "
+			  "/ Check out / Cancel.").format(status),
+			title=_("Invalid booking status"))
+
+
 @frappe.whitelist()
 @require_roles("Front Desk", "Kamra Agent")
 def create_booking(property: str, room_type: str, check_in_date: str,
@@ -7130,7 +7146,10 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	that are sold out or restricted; promote it later when a room frees.
 
 	status / idempotency_key / hold_expires_on support Instant public booking
-	(ADR-006 / ADR-007). Desk callers leave them unset → Confirmed.
+	(ADR-006 / ADR-007). Desk callers leave them unset → Confirmed. status
+	is an initial, pre-arrival status only (BOOKING_INITIAL_STATUSES): a
+	stay is checked in / out only through check_in / check_out, and is
+	cancelled or marked no-show through their own flows.
 
 	Day use: check_out_date == check_in_date books a same-day stay, priced
 	by the quote engine (one billable date). check_in_time / check_out_time
@@ -7149,6 +7168,7 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	each typed night is locked in night_rates and logged. Only a Revenue
 	Manager or Hotel Admin may; a voucher, rate plan, company plan, OTA
 	total or group block rate with typed nights is refused."""
+	_assert_initial_booking_status(status)
 	from kamra.crs import assert_property_access
 	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
 	from kamra.reservation_state import find_by_idempotency, lock_sius_for_booking

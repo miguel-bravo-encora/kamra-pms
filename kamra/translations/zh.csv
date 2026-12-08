@@ -2113,3 +2113,5 @@ this bill,本账单
 "{0}{1:,.2f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","客账 {2} 尚需退还 {0}{1:,.2f}，但该客账已开票（{3}）。退款需先作废发票：请打开客账。"
 "{0}{1:,.2f} overdue (oldest due {2}).","{0}{1:,.2f} 已逾期（最早到期 {2}）。"
 "{0}{1:,.2f} overdue by more than {2} days (oldest due {3}).","{0}{1:,.2f} 逾期超过 {2} 天（最早到期 {3}）。"
+"A booking can't be created as {0}. Book it, then use Check in / Check out / Cancel.",无法以 {0} 状态创建预订。请先预订，再使用入住 / 退房 / 取消。
+Invalid booking status,无效的预订状态

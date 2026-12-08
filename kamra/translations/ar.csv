@@ -272,3 +272,5 @@ Check out,تسجيل المغادرة
 Discounts and allowances,الخصومات والتسويات
 "{0} is not a Kamra language.","{0} ليست لغة في Kamra."
 "{0} is switched off. Turn it on from Languages in Settings.","{0} متوقفة. فعّلها من اللغات في الإعدادات."
+"A booking can't be created as {0}. Book it, then use Check in / Check out / Cancel.",لا يمكن إنشاء حجز بحالة {0}. احجز أولاً، ثم استخدم تسجيل الوصول / تسجيل المغادرة / الإلغاء.
+Invalid booking status,حالة حجز غير صالحة
