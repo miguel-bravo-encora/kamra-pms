@@ -29,6 +29,7 @@ services:
           - cdp-backend
     environment:
       - UNOMI_ELASTICSEARCH_ADDRESSES=unomi-elasticsearch:9200
+      - UNOMI_THIRDPARTY_PROVIDER1_KEY=${UNOMI_THIRDPARTY_KEY:-670c26d1cc413346c3b2fd9ce65dab41}
       - UNOMI_THIRDPARTY_PROVIDER1_IPADDRESSES=0.0.0.0/0,::1,127.0.0.1
       - UNOMI_USER=${UNOMI_USER:-karaf}
       - UNOMI_PASSWORD=${UNOMI_PASSWORD:-karaf}

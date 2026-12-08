@@ -23,6 +23,9 @@ async def main() -> None:
         pms_site=os.environ.get("KAMRA_SITE", "pms.localhost"),
         pms_username=os.environ.get("KAMRA_USER", "Administrator"),
         pms_password=os.environ.get("KAMRA_ADMIN_PASSWORD", ""),
+        thirdparty_key=os.environ.get(
+            "UNOMI_THIRDPARTY_KEY", "670c26d1cc413346c3b2fd9ce65dab41"
+        ),
     )
     try:
         LOGGER.info("START waiting for CDP")

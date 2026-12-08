@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -215,15 +217,18 @@ class KamraAdapter(PMSAdapter):
     async def _create_booking(
         self, booking_ref: str, payload: dict[str, Any], guest: dict[str, Any]
     ) -> str:
-        existing = await self._get_resources(
-            "Reservation",
-            {"idempotency_key": booking_ref},
-            fields=["name", "status"],
-            limit=1,
-        )
-        if existing:
-            log_result("SKIPPED (exists)", "booking", booking_ref)
-            return existing[0]["name"]
+        # Live bookings carry idempotency_key=<booking_ref>; historical stays
+        # imported via kamra.migrate.run_import carry "import:<booking_ref>".
+        for key in (booking_ref, f"import:{booking_ref}"):
+            existing = await self._get_resources(
+                "Reservation",
+                {"idempotency_key": key},
+                fields=["name", "status"],
+                limit=1,
+            )
+            if existing:
+                log_result("SKIPPED (exists)", "booking", booking_ref)
+                return existing[0]["name"]
 
         property_name = self.property_names[payload["property_code"]]
         check_in = payload.get("check_in", self._date_from_offset(payload["check_in_offset_days"]))
@@ -244,6 +249,11 @@ class KamraAdapter(PMSAdapter):
             check_out = (
                 datetime.fromisoformat(today) + timedelta(days=nights)
             ).date().isoformat()
+
+        if is_historical_checkout:
+            return await self._import_historical_booking(
+                booking_ref, property_name, payload, guest, check_in, check_out
+            )
 
         room = await self._find_one(
             "Room",
@@ -268,16 +278,69 @@ class KamraAdapter(PMSAdapter):
                 "children": payload["children"],
                 "rate_plan": payload["rate_plan"],
                 "idempotency_key": booking_ref,
-                **(
-                    {"status": "Checked Out"}
-                    if is_historical_checkout
-                    else {}
-                ),
             },
         )
         result = response["message"]
         log_result("CREATED", "booking", booking_ref)
         return result["reservation"]
+
+    async def _import_historical_booking(
+        self,
+        booking_ref: str,
+        property_name: str,
+        payload: dict[str, Any],
+        guest: dict[str, Any],
+        check_in: str,
+        check_out: str,
+    ) -> str:
+        """Past, already checked-out stays.
+
+        kamra.api.create_booking (and Reservation.validate) refuse a check-in
+        date in the past. Kamra's supported REST path for historical stays is
+        the whitelisted migration importer `kamra.migrate.run_import`, which
+        stores Checked Out rows as history records (no folio, no HK task) with
+        idempotency_key="import:<reservation no>". The guest is matched by
+        phone, so the Guest created by seed_guests is reused.
+        """
+        row = {
+            "Reservation No": booking_ref,
+            "Guest Name": f"{guest['first_name']} {guest['last_name']}",
+            "Phone": guest.get("phone") or "",
+            "Email": guest["email"],
+            "Room Type": payload["room_type"],
+            "Room": payload["room_number"],
+            "Check In": check_in,
+            "Check Out": check_out,
+            "Adults": payload["adults"],
+            "Children": payload["children"],
+            "Total Amount": payload.get("total_amount", ""),
+            "Status": "Checked Out",
+        }
+        buffer = io.StringIO()
+        writer = csv.DictWriter(buffer, fieldnames=list(row))
+        writer.writeheader()
+        writer.writerow(row)
+        response = await self._method(
+            "kamra.migrate.run_import",
+            {"property": property_name, "csv_text": buffer.getvalue(),
+             "preset": "auto"},
+        )
+        result = response["message"]
+        if result.get("errors") or not result.get("reservations"):
+            raise RuntimeError(
+                f"Historical import of {booking_ref} failed: {result}"
+            )
+        reservation = result["reservations"][0]
+        # The importer resolves the guest by phone; pin it to the seeded Guest.
+        current = await self._get_document("Reservation", reservation)
+        expected_guest = self.guest_names[guest["external_id"]]
+        if current.get("guest") != expected_guest:
+            LOGGER.warning(
+                "Imported %s linked to guest %s (expected %s)",
+                booking_ref, current.get("guest"), expected_guest,
+            )
+        log_result("CREATED", "booking (historical import)", booking_ref)
+        return reservation
 
     async def _check_in(self, reservation: str, booking_ref: str) -> None:
         current = await self._get_document("Reservation", reservation)
