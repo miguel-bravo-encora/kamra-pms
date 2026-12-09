@@ -40,6 +40,18 @@ curl -u karaf:karaf http://cdp.localhost:8080/cdp/cxs/segments
 
 The local Unomi image defaults to `karaf` / `karaf`. Enter different existing Unomi Basic Auth credentials in the dashboard if needed. `UNOMI_USER` and `UNOMI_PASSWORD` configure the readiness check; changing them does not create or change an account in Unomi. These endpoints use unencrypted HTTP and default credentials, so use them only on a trusted local network.
 
+### Microcks mock hub
+
+The shared Microcks hub UI is available at [http://mocks.localhost:8080](http://mocks.localhost:8080) whenever either mock profile is enabled. To see the complete starter catalog alongside live Kamra and Unomi, start the full profile combination:
+
+```bash
+COMPOSE_PROFILES=pms-kamra,pms-mock,cdp-unomi,cdp-mock make up
+```
+
+In the Microcks UI, browse **APIs & Services** to inspect the imported OPERA OHIP, Mews Connector, RudderStack/Segment, and Amperity examples. The catalog is also available at [http://mocks.localhost:8080/api/services](http://mocks.localhost:8080/api/services). Facades proxy vendor API requests to Microcks when no live translator applies or the corresponding upstream is unavailable; the caller-facing vendor URLs do not include Microcks' `/rest/{service}/{version}` prefix.
+
+To add examples, put reviewed `*.default.openapi.yaml` specs (tagged with `x-lab-vendor`) or optional `*.default.postman_collection.json` overlays in the provider's `specs/` directory. They are imported at facade startup; after editing or adding files to a running stack, call `POST /_lab/reload` on that provider's vendor hostname.
+
 Seed the configured PMS and CDP baselines independently, or run both in order:
 
 ```bash
@@ -80,7 +92,7 @@ Hospitality Lab is a local environment for demos, integration testing, and AI-ag
 
 The PMS is the operational source of truth for rooms, rates, availability, bookings, and guest check-ins. The CDP receives behavioral events and supports profiles and segmentation. Provider profiles are intended to make PMS and CDP implementations replaceable without changing the stable, vendor-neutral interfaces exposed by the lab's core services.
 
-The current root Compose stack includes Kamra, Unomi, and the Caddy gateway. Kamra runs with MariaDB and Valkey; Unomi runs with Elasticsearch. Both are exposed through the gateway, and their internal services do not bind host ports directly. Other provider and integration directories show the intended architecture, but are not all included in the running stack yet.
+The root Compose stack includes Kamra, Unomi, the Caddy gateway, and optional vendor-scoped facades backed by the shared Microcks hub. Kamra runs with MariaDB and Valkey; Unomi runs with Elasticsearch. Provider APIs, the Microcks UI, and the facades are exposed through the gateway, while internal services do not bind host ports directly.
 
 ## Repository layout
 
@@ -98,7 +110,7 @@ The current root Compose stack includes Kamra, Unomi, and the Caddy gateway. Kam
 - **Provider-agnostic core:** Vendor-specific behavior belongs in provider adapters, while gateway, synchronization, fixtures, and MCP contracts remain stable across providers.
 - **API-only integration and seeding:** Services communicate with providers through HTTP/REST APIs rather than accessing provider databases directly.
 - **Replaceable providers:** PMS and CDP implementations use matching Compose profiles so supported combinations can be selected independently.
-- **Ephemeral mocks:** Mock PMS and CDP services keep state in memory and reset when their containers restart.
+- **Live-first mocks:** Vendor-scoped PMS and CDP facades translate supported requests to Kamra or Unomi and use Microcks examples for unmapped routes or unavailable upstreams.
 
 ## Useful commands
 

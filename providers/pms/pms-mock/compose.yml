@@ -1,0 +1,21 @@
+services:
+  pms-mock:
+    build:
+      context: .
+    profiles: ["pms-mock"]
+    restart: unless-stopped
+    networks:
+      lab-net:
+        aliases:
+          - pms-mock
+    depends_on:
+      microcks:
+        condition: service_healthy
+    volumes:
+      - ./specs:/app/specs:ro
+    environment:
+      PMS_UPSTREAM_URL: http://pms.localhost:8080
+      MICROCKS_URL: http://microcks:8080
+      KAMRA_SITE: ${KAMRA_SITE:-pms.localhost}
+      KAMRA_USER: ${KAMRA_USER:-Administrator}
+      KAMRA_ADMIN_PASSWORD: ${KAMRA_ADMIN_PASSWORD:?Set KAMRA_ADMIN_PASSWORD in .env}

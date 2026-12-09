@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info:
+  title: Mews Connector API
+  version: 1.0.0
+  description: Minimal Mews Connector examples for the Hospitality Lab.
+x-lab-vendor: mews
+servers:
+  - url: /
+paths:
+  /api/connector/v1/customers/getAll:
+    post:
+      operationId: getCustomers
+      requestBody:
+        content:
+          application/json:
+            examples:
+              customers:
+                value: {ClientToken: lab-client, AccessToken: lab-access}
+      responses:
+        "200":
+          description: Customers
+          content:
+            application/json:
+              examples:
+                customers:
+                  value:
+                    Customers:
+                      - {Id: customer-001, FirstName: Tony, LastName: Stark, Email: tony.stark@starkindustries.example.com}
+  /api/connector/v1/reservations/getAll:
+    post:
+      operationId: getReservations
+      requestBody:
+        content:
+          application/json:
+            examples:
+              reservations:
+                value: {ClientToken: lab-client, AccessToken: lab-access}
+      responses:
+        "200":
+          description: Reservations
+          content:
+            application/json:
+              examples:
+                reservations:
+                  value:
+                    Reservations:
+                      - {Id: reservation-001, CustomerId: customer-001, State: Confirmed}
+  /api/connector/v1/configuration/get:
+    post:
+      operationId: getConfiguration
+      requestBody:
+        content:
+          application/json:
+            examples:
+              configuration:
+                value: {ClientToken: lab-client, AccessToken: lab-access}
+      responses:
+        "200":
+          description: Configuration
+          content:
+            application/json:
+              examples:
+                configuration:
+                  value:
+                    Configuration:
+                      {Enterprise: {Id: lab-enterprise}, Service: {Id: lab-service}}

@@ -18,3 +18,37 @@ http://cdp.localhost:8080 {
 http://bridge.localhost:8080 {
 	reverse_proxy sync-bridge:8000
 }
+
+http://mocks.localhost:8080 {
+	reverse_proxy microcks:8080
+}
+
+http://opera.pms.localhost:8080 {
+	reverse_proxy pms-mock:8000 {
+		header_up X-Lab-Vendor opera
+	}
+}
+
+http://mews.pms.localhost:8080 {
+	reverse_proxy pms-mock:8000 {
+		header_up X-Lab-Vendor mews
+	}
+}
+
+http://rudderstack.cdp.localhost:8080 {
+	reverse_proxy cdp-mock:8000 {
+		header_up X-Lab-Vendor rudderstack
+	}
+}
+
+http://segment.cdp.localhost:8080 {
+	reverse_proxy cdp-mock:8000 {
+		header_up X-Lab-Vendor segment
+	}
+}
+
+http://amperity.cdp.localhost:8080 {
+	reverse_proxy cdp-mock:8000 {
+		header_up X-Lab-Vendor amperity
+	}
+}

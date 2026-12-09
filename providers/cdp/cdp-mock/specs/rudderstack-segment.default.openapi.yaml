@@ -1,0 +1,101 @@
+openapi: 3.0.3
+info:
+  title: RudderStack and Segment HTTP API
+  version: 1.0.0
+  description: Shared Segment-compatible examples for RudderStack and Segment.
+x-lab-vendor: rudderstack
+x-lab-vendors: [rudderstack, segment]
+servers:
+  - url: /
+paths:
+  /v1/identify:
+    post:
+      operationId: identify
+      requestBody:
+        content:
+          application/json:
+            examples:
+              identified:
+                value:
+                  userId: GUEST-001
+                  anonymousId: sess_anon_007
+                  traits: {firstName: James, lastName: Bond, email: james.bond@mi6.example.com}
+      responses:
+        "200":
+          description: Profile identified
+          content:
+            application/json:
+              examples:
+                identified:
+                  value: {userId: GUEST-001, traits: {firstName: James, lastName: Bond}}
+  /v1/track:
+    post:
+      operationId: track
+      requestBody:
+        content:
+          application/json:
+            examples:
+              accepted:
+                value:
+                  userId: GUEST-001
+                  event: Product Viewed
+                  properties: {product: executive-suite}
+      responses:
+        "200":
+          description: Event accepted
+          content:
+            application/json:
+              examples:
+                accepted:
+                  value: {success: true, userId: GUEST-001}
+  /v1/profiles/{userId}/traits:
+    get:
+      operationId: getProfileTraits
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          example: GUEST-001
+          schema: {type: string, example: GUEST-001}
+          examples:
+            profile:
+              value: GUEST-001
+      responses:
+        "200":
+          description: Profile traits and segments
+          content:
+            application/json:
+              examples:
+                profile:
+                  value:
+                    userId: GUEST-001
+                    traits: {firstName: James, lastName: Bond, loyalty_tier: gold}
+                    segments: [luxury-intent]
+  /v1/group:
+    post:
+      operationId: group
+      requestBody:
+        content:
+          application/json:
+            examples:
+              updated:
+                value: {userId: GUEST-001, groupId: VIP, traits: {name: VIP}}
+      responses:
+        "200":
+          description: Group updated
+          content:
+            application/json:
+              examples:
+                updated:
+                  value: {success: true}
+  /v1/sources:
+    get:
+      operationId: listSources
+      responses:
+        "200":
+          description: Sources
+          content:
+            application/json:
+              examples:
+                sources:
+                  value: {sources: [{id: web, name: Website}]}

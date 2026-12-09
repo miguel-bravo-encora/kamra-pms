@@ -1,0 +1,22 @@
+services:
+  cdp-mock:
+    build:
+      context: .
+    profiles: ["cdp-mock"]
+    restart: unless-stopped
+    networks:
+      lab-net:
+        aliases:
+          - cdp-mock
+    depends_on:
+      microcks:
+        condition: service_healthy
+    volumes:
+      - ./specs:/app/specs:ro
+    environment:
+      CDP_UPSTREAM_URL: http://cdp.localhost:8080/cdp
+      MICROCKS_URL: http://microcks:8080
+      UNOMI_SITE: ${UNOMI_SITE:-cdp.localhost}
+      UNOMI_USER: ${UNOMI_USER:-karaf}
+      UNOMI_PASSWORD: ${UNOMI_PASSWORD:-karaf}
+      UNOMI_THIRDPARTY_KEY: ${UNOMI_THIRDPARTY_KEY:-670c26d1cc413346c3b2fd9ce65dab41}

@@ -1,0 +1,212 @@
+openapi: 3.0.3
+info:
+  title: Oracle Hospitality OPERA OHIP
+  version: 1.0.0
+  description: Starter OPERA OHIP examples for the Hospitality Lab.
+x-lab-vendor: opera
+servers:
+  - url: /
+paths:
+  /rsv/v1/hotels/{hotelId}/reservations:
+    get:
+      operationId: getReservations
+      parameters:
+        - in: path
+          name: hotelId
+          required: true
+          example: PROP-CONTINENTAL
+          schema: {type: string, example: PROP-CONTINENTAL}
+          examples:
+            seededReservations:
+              value: PROP-CONTINENTAL
+      responses:
+        "200":
+          description: Reservations for the hotel
+          content:
+            application/json:
+              examples:
+                seededReservations:
+                  value:
+                    reservations:
+                      reservationInfo:
+                        - reservationId: RES-001
+                          hotelId: PROP-CONTINENTAL
+                          reservationStatus: InHouse
+                          guest: {givenName: Tony, surname: Stark}
+                          room: {roomNumber: "401", roomType: EXEC-KING}
+    post:
+      operationId: createReservation
+      parameters:
+        - in: path
+          name: hotelId
+          required: true
+          example: PROP-CONTINENTAL
+          schema: {type: string, example: PROP-CONTINENTAL}
+          examples:
+            createdReservation:
+              value: PROP-CONTINENTAL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              createdReservation:
+                value:
+                  reservations:
+                    reservationInfo:
+                      - reservationId: WEB-1001
+                        guestProfiles:
+                          - givenName: Tony
+                            surname: Stark
+                            email: tony.stark@starkindustries.example.com
+                        roomType: EXEC-KING
+                        stayDates:
+                          arrivalDate: "2027-01-20"
+                          departureDate: "2027-01-22"
+      responses:
+        "200":
+          description: Reservation created
+          content:
+            application/json:
+              examples:
+                createdReservation:
+                  value:
+                    reservations:
+                      reservationInfo:
+                        - reservationId: RES-NEW-1
+                          reservationStatus: Reserved
+  /rsv/v1/hotels/{hotelId}/reservations/{reservationId}:
+    get:
+      operationId: getReservation
+      parameters:
+        - in: path
+          name: hotelId
+          required: true
+          example: PROP-CONTINENTAL
+          schema: {type: string, example: PROP-CONTINENTAL}
+          examples:
+            reservation:
+              value: PROP-CONTINENTAL
+        - in: path
+          name: reservationId
+          required: true
+          example: RES-001
+          schema: {type: string, example: RES-001}
+          examples:
+            reservation:
+              value: RES-001
+      responses:
+        "200":
+          description: A reservation
+          content:
+            application/json:
+              examples:
+                reservation:
+                  value:
+                    reservations:
+                      reservationInfo:
+                        - reservationId: RES-001
+                          reservationStatus: InHouse
+                          guest: {givenName: Tony, surname: Stark}
+  /fof/v1/hotels/{hotelId}/reservations/{reservationId}/checkIns:
+    post:
+      operationId: checkInReservation
+      parameters:
+        - in: path
+          name: hotelId
+          required: true
+          example: PROP-CONTINENTAL
+          schema: {type: string, example: PROP-CONTINENTAL}
+          examples:
+            checkedIn:
+              value: PROP-CONTINENTAL
+        - in: path
+          name: reservationId
+          required: true
+          example: RES-001
+          schema: {type: string, example: RES-001}
+          examples:
+            checkedIn:
+              value: RES-001
+      responses:
+        "200":
+          description: Guest checked in
+          content:
+            application/json:
+              examples:
+                checkedIn:
+                  value: {reservations: {reservationInfo: [{reservationStatus: InHouse}]}}
+  /csh/v1/hotels/{hotelId}/reservations/{reservationId}/charges:
+    post:
+      operationId: postReservationCharge
+      parameters:
+        - in: path
+          name: hotelId
+          required: true
+          example: PROP-CONTINENTAL
+          schema: {type: string, example: PROP-CONTINENTAL}
+          examples:
+            posted:
+              value: PROP-CONTINENTAL
+        - in: path
+          name: reservationId
+          required: true
+          example: RES-001
+          schema: {type: string, example: RES-001}
+          examples:
+            posted:
+              value: RES-001
+      requestBody:
+        content:
+          application/json:
+            examples:
+              posted:
+                value: {chargeType: "Food & Beverage", description: Room service, amount: 95}
+      responses:
+        "200":
+          description: Charge posted
+          content:
+            application/json:
+              examples:
+                posted:
+                  value: {charges: {charge: {reservationId: RES-001, status: posted}}}
+  /hsk/v1/hotels/{hotelId}/housekeepingStatus:
+    get:
+      operationId: getHousekeepingStatus
+      parameters:
+        - in: path
+          name: hotelId
+          required: true
+          example: PROP-CONTINENTAL
+          schema: {type: string, example: PROP-CONTINENTAL}
+          examples:
+            rooms:
+              value: PROP-CONTINENTAL
+      responses:
+        "200":
+          description: Housekeeping status
+          content:
+            application/json:
+              examples:
+                rooms:
+                  value: {housekeepingStatus: [{roomNumber: "401", status: clean}]}
+  /cfg/v1/hotels/{hotelId}/hotelInfo:
+    get:
+      operationId: getHotelInfo
+      parameters:
+        - in: path
+          name: hotelId
+          required: true
+          example: PROP-CONTINENTAL
+          schema: {type: string, example: PROP-CONTINENTAL}
+          examples:
+            hotel:
+              value: PROP-CONTINENTAL
+      responses:
+        "200":
+          description: Hotel information
+          content:
+            application/json:
+              examples:
+                hotel:
+                  value: {hotelId: PROP-CONTINENTAL, name: The Continental Hotel}

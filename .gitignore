@@ -4,4 +4,11 @@
 .DS_Store
 
 **/__pycache__/
+**/.venv/
+**/*.pyc
 /logs/seeder/
+
+# Ignore vendor-dropped specifications; keep reviewed starter specs tracked.
+providers/**/specs/*
+!providers/**/specs/*.default.openapi.yaml
+!providers/**/specs/*.default.postman_collection.json

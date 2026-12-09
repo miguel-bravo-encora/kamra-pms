@@ -1,0 +1,44 @@
+openapi: 3.0.3
+info:
+  title: Amperity Profile API
+  version: 1.0.0
+  description: Starter Amperity profile and segment examples for the Hospitality Lab.
+x-lab-vendor: amperity
+servers:
+  - url: /
+paths:
+  /api/v0/profiles/{amperityId}:
+    get:
+      operationId: getAmperityProfile
+      parameters:
+        - in: path
+          name: amperityId
+          required: true
+          example: amp-001
+          schema: {type: string, example: amp-001}
+          examples:
+            profile:
+              value: amp-001
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              examples:
+                profile:
+                  value:
+                    amperityId: amp-001
+                    attributes: {firstName: James, lastName: Bond, loyaltyTier: gold}
+  /api/v0/segments:
+    get:
+      operationId: listAmperitySegments
+      responses:
+        "200":
+          description: Segments
+          content:
+            application/json:
+              examples:
+                segments:
+                  value:
+                    segments:
+                      - {id: luxury-intent, name: Luxury Intent}

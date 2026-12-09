@@ -1,6 +1,9 @@
 include:
   - path: providers/pms/kamra/compose.yml
   - path: providers/cdp/unomi/compose.yml
+  - path: services/mock-hub/compose.yml
+  - path: providers/pms/pms-mock/compose.yml
+  - path: providers/cdp/cdp-mock/compose.yml
 
 services:
   gateway:
@@ -16,6 +19,12 @@ services:
           - pms.localhost
           - cdp.localhost
           - bridge.localhost
+          - mocks.localhost
+          - opera.pms.localhost
+          - mews.pms.localhost
+          - rudderstack.cdp.localhost
+          - segment.cdp.localhost
+          - amperity.cdp.localhost
 
   sync-bridge:
     build:

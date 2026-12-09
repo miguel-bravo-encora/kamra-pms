@@ -1,0 +1,15 @@
+services:
+  microcks:
+    image: quay.io/microcks/microcks-uber:latest
+    profiles: ["pms-mock", "cdp-mock"]
+    restart: unless-stopped
+    networks:
+      lab-net:
+        aliases:
+          - microcks
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/api/health >/dev/null || curl -fsS http://localhost:8080/api/services >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
