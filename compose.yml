@@ -15,6 +15,27 @@ services:
         aliases:
           - pms.localhost
           - cdp.localhost
+          - bridge.localhost
+
+  sync-bridge:
+    build:
+      context: ./services/sync-bridge
+    restart: unless-stopped
+    networks:
+      - lab-net
+    environment:
+      PMS_PROVIDER: ${PMS_PROVIDER:-kamra}
+      CDP_PROVIDER: ${CDP_PROVIDER:-unomi}
+      PMS_URL: http://pms.localhost:8080
+      CDP_URL: http://cdp.localhost:8080/cdp
+      KAMRA_SITE: ${KAMRA_SITE:-pms.localhost}
+      KAMRA_USER: ${KAMRA_USER:-Administrator}
+      KAMRA_ADMIN_PASSWORD: ${KAMRA_ADMIN_PASSWORD:?Set KAMRA_ADMIN_PASSWORD in .env}
+      UNOMI_SITE: ${UNOMI_SITE:-cdp.localhost}
+      UNOMI_USER: ${UNOMI_USER:-karaf}
+      UNOMI_PASSWORD: ${UNOMI_PASSWORD:-karaf}
+      UNOMI_THIRDPARTY_KEY: ${UNOMI_THIRDPARTY_KEY:-670c26d1cc413346c3b2fd9ce65dab41}
+      SYNC_POLL_INTERVAL_SECONDS: ${SYNC_POLL_INTERVAL_SECONDS:-5}
 
   seeder:
     build:

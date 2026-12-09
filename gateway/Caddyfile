@@ -14,3 +14,7 @@ http://cdp.localhost:8080 {
 	}
 	respond "Not found" 404
 }
+
+http://bridge.localhost:8080 {
+	reverse_proxy sync-bridge:8000
+}

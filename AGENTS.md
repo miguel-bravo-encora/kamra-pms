@@ -15,7 +15,7 @@ The lab is designed for demos, integration testing, and AI agent workflows. Both
    - Never write directly to MariaDB, Elasticsearch, or any provider's internal database.
    - `fixtures/seeder` and `services/sync-bridge` must communicate exclusively through each provider's HTTP/REST APIs.
 4. **Provider-Agnostic Core:** `gateway`, `sync-bridge`, `pms-mcp`, `cdp-mcp`, and `fixtures/data` must remain decoupled from specific vendors. All vendor-specific logic belongs inside `providers/` or the respective `providers/` / `sources/` / `sinks/` adapter modules.
-5. **Stateless-to-Disk Mocks:** `pms-mock` and `cdp-mock` must remain single-container, DB-less HTTP servers that hold state in memory (resetting cleanly on container restart) while serving route shapes based on Postman collections in `collections/`.
+5. **Live Mocks (Translating Facades with Postman Fallback):** `pms-mock` and `cdp-mock` remain single-container, DB-less HTTP servers with in-memory state. When `PMS_UPSTREAM_URL` or `CDP_UPSTREAM_URL` is reachable and a route has a translator, read or write real state from Kamra or Unomi and hydrate the target vendor's Postman response template. Unmapped routes and offline upstreams fall back cleanly to static Postman collection responses. Every response stamps `X-Lab-Resolution: live`, `hybrid`, or `mock-fallback`. Mock profiles (`pms-mock`, `cdp-mock`) are additive and can run alongside `pms-kamra` and `cdp-unomi` without DNS alias conflicts.
 
 ---
 
@@ -27,7 +27,7 @@ hospitality-lab/
 ├── .env.example              # PMS_PROVIDER, CDP_PROVIDER, COMPOSE_PROFILES
 ├── compose.yml               # Core services + `include:` for all provider compose files
 ├── gateway/
-│   └── Caddyfile             # Routes /pms/*, /cdp/*, /mcp/pms, /mcp/cdp, /ui/unomi
+│   └── Caddyfile             # Hostname routing: pms.localhost, cdp.localhost, bridge.localhost
 ├── providers/
 │   ├── pms/
 │   │   ├── kamra/            # Profile: pms-kamra (Kamra + MariaDB + Redis)
@@ -88,6 +88,7 @@ hospitality-lab/
 
 - **Python Services (`sync-bridge`, `mcp/*`, `seeder`):** Prefer `uv` for dependency management, FastAPI/FastMCP for HTTP and MCP servers, and `httpx` for async API calls.
 - **Gateway Routing:** Expose all external endpoints through `gateway/Caddyfile` rather than binding unnecessary host ports on internal provider containers.
+- **Hostname Routing:** Route `pms.localhost:8080` to the PMS, `cdp.localhost:8080` to the CDP, and `bridge.localhost:8080` to the sync bridge.
 - **Git Hygiene:**
   - Keep `.gitkeep` in empty structural directories.
   - Do not commit large raw Postman exports placed in `providers/**/collections/` (ignored via `.gitignore`).
