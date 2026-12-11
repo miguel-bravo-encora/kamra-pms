@@ -1,0 +1,19 @@
+[project]
+name = "hospitality-lab-sample-app"
+version = "0.1.0"
+description = "External API explorer and concierge chat shell for Hospitality Lab"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "httpx>=0.27,<1",
+    "python-dotenv>=1,<2",
+    "uvicorn[standard]>=0.30,<1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<9",
+]
+
+[tool.uv]
+package = false

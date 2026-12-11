@@ -109,7 +109,9 @@ async def dispatch(request: Request, path: str) -> Response:
         translator = OperaTranslator(upstream)
         if await upstream.reachable():
             try:
-                translated = await translator.translate(method, request_path, payload)
+                translated = await translator.translate(
+                    method, request_path, payload, dict(request.query_params)
+                )
             except httpx.TransportError:
                 translated = None
             except httpx.HTTPStatusError as error:

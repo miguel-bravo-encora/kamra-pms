@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hospitality Lab | Sample App</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1017;
+      --panel: #121b26;
+      --panel-2: #182432;
+      --line: #263648;
+      --text: #e8eef5;
+      --muted: #91a1b4;
+      --accent: #70b7ff;
+      --green: #63d6a1;
+      --amber: #f2bd66;
+      --red: #ff7b83;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at top, #17283a 0, var(--bg) 42rem);
+      color: var(--text);
+      font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, textarea { font: inherit; }
+    button {
+      border: 1px solid #38516b;
+      border-radius: 8px;
+      padding: 9px 12px;
+      background: #203349;
+      color: var(--text);
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    button:hover { background: #29435e; border-color: #5b86b1; }
+    button:disabled { cursor: wait; opacity: .6; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 9px 10px;
+      background: #0c141e;
+      color: var(--text);
+    }
+    label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+    .topbar {
+      position: sticky;
+      z-index: 3;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 14px max(24px, calc((100% - 1440px) / 2));
+      border-bottom: 1px solid var(--line);
+      background: rgba(11, 16, 23, .92);
+      backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid #3c678f;
+      border-radius: 10px;
+      background: #17314a;
+      color: #a7d4ff;
+    }
+    .brand small { display: block; color: var(--muted); font-weight: 400; }
+    nav { display: flex; gap: 8px; }
+    nav button { border-color: transparent; background: transparent; color: var(--muted); }
+    nav button[aria-selected="true"] { border-color: var(--line); background: var(--panel-2); color: var(--text); }
+    main { max-width: 1440px; margin: auto; padding: 28px 24px 64px; }
+    .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 0 0 22px; }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.03em; }
+    h2 { margin: 0; font-size: 16px; }
+    p { margin: 5px 0 0; color: var(--muted); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr); gap: 18px; align-items: start; }
+    .column, .stack { display: grid; gap: 16px; }
+    .card { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: rgba(18, 27, 38, .92); overflow: hidden; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 15px 17px; border-bottom: 1px solid var(--line); }
+    .card-content { display: grid; gap: 13px; padding: 16px 17px; }
+    .provider-title { display: flex; align-items: center; gap: 10px; }
+    .provider-mark { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 8px; background: #20364c; color: #b8dafa; font-weight: 700; }
+    .provider-title small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+    .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .button-row button { font-size: 12px; }
+    .chips { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .chips button { padding: 5px 9px; border-radius: 999px; background: #111d29; color: #b9c9d9; font-size: 11px; }
+    .muted-label { color: var(--muted); font-size: 12px; }
+    .response-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+    .method-url { min-width: 0; overflow-wrap: anywhere; color: #cfe5fb; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .status, .resolution, .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px 9px;
+      background: #101923;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .resolution.live { border-color: #28664d; color: var(--green); }
+    .resolution.hybrid { border-color: #315d85; color: var(--accent); }
+    .resolution.mock-fallback { border-color: #70552e; color: var(--amber); }
+    .resolution.stub { border-color: #55506d; color: #c2b5ff; }
+    .status.good { color: var(--green); }
+    .status.bad { color: var(--red); }
+    .header-meta { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    pre {
+      max-height: 430px;
+      min-height: 120px;
+      margin: 0;
+      overflow: auto;
+      border: 1px solid #1e2b39;
+      border-radius: 8px;
+      padding: 13px;
+      background: #0a1119;
+      color: #c8d6e5;
+      font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .bridge-feed { max-height: 230px; }
+    .tab-panel[hidden] { display: none; }
+    .chat-shell { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(310px, .8fr); gap: 18px; align-items: stretch; min-height: 630px; }
+    .chat-card { display: flex; min-height: 630px; flex-direction: column; }
+    .chat-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .messages { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 340px; max-height: 580px; overflow-y: auto; padding: 18px; }
+    .bubble { max-width: min(85%, 680px); border: 1px solid var(--line); border-radius: 13px; padding: 11px 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .bubble.assistant { align-self: flex-start; background: #172433; }
+    .bubble.user { align-self: flex-end; border-color: #315b81; background: #1b3853; }
+    .composer { display: grid; gap: 11px; padding: 15px 17px; border-top: 1px solid var(--line); }
+    .composer textarea { min-height: 76px; resize: vertical; }
+    .composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 7px; }
+    .quick-prompts button { text-align: left; background: #142131; color: #c2d2e3; font-size: 11px; }
+    .trace-list { display: grid; gap: 10px; }
+    .trace-card { border: 1px solid var(--line); border-radius: 8px; background: #0e1721; overflow: hidden; }
+    .trace-card summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 11px; cursor: pointer; list-style: none; }
+    .trace-card summary::-webkit-details-marker { display: none; }
+    .trace-card pre { max-height: 240px; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+    .trace-args { padding: 0 11px 11px; color: var(--muted); font: 11px ui-monospace, monospace; overflow-wrap: anywhere; }
+    .empty { color: var(--muted); font-size: 13px; }
+    .error-text { color: var(--red); }
+    .ota { --ota-ink: #e9eee9; --ota-muted: #a7b5ab; --ota-green: #c9ef9a; }
+    .ota-hero {
+      position: relative; overflow: hidden; min-height: 340px; border: 1px solid #40554c;
+      border-radius: 20px; padding: clamp(30px, 5vw, 66px);
+      background: radial-gradient(ellipse at 82% 28%, #607a5d 0, transparent 40%),
+        linear-gradient(115deg, #182f2c 4%, #263f36 62%, #425749);
+    }
+    .ota-hero::after {
+      content: ""; position: absolute; right: -5%; bottom: -44%; width: 52%; aspect-ratio: 1;
+      border: 1px solid #b5d1a42b; border-radius: 50%; box-shadow: 0 0 0 50px #b5d1a40b, 0 0 0 100px #b5d1a40b;
+      pointer-events: none;
+    }
+    .ota-kicker { color: var(--ota-green); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .ota-hero h1 { max-width: 700px; margin: 15px 0; color: #f5f6e8; font: 500 clamp(38px, 5.5vw, 68px)/1.04 Georgia, serif; letter-spacing: -.035em; }
+    .ota-hero p { max-width: 460px; color: #d3ded0; font-size: 15px; }
+    .ota-search {
+      display: grid; grid-template-columns: 1.25fr 1fr 1fr .7fr auto; gap: 12px;
+      position: relative; margin: -35px 20px 36px; padding: 18px; border: 1px solid #465950;
+      border-radius: 14px; background: #192720; box-shadow: 0 20px 50px #0005;
+    }
+    .ota-search label, .booking-form label { color: #c5d2c5; font-weight: 600; }
+    .ota select, .ota input { min-height: 42px; border-color: #3b5044; background: #101d17; color: #f0f3e8; }
+    .ota select { width: 100%; padding: 9px; border: 1px solid #3b5044; border-radius: 7px; font: inherit; }
+    .ota .primary { align-self: end; min-height: 42px; border-color: #c9ef9a; background: #c9ef9a; color: #19271a; font-weight: 700; }
+    .ota .primary:hover { background: #dbf8bb; }
+    .ota-section-head { display: flex; justify-content: space-between; align-items: end; gap: 14px; margin: 0 0 17px; }
+    .ota-section-head h2 { font: 400 30px Georgia, serif; }
+    .ota-section-head p { color: var(--ota-muted); }
+    .hotel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .hotel-card { overflow: hidden; border: 1px solid #34463d; border-radius: 14px; background: #15211b; }
+    .hotel-art { position: relative; height: 190px; overflow: hidden; background: linear-gradient(160deg, #748d83, #bba985 62%, #574b3f); }
+    .hotel-art.budapest { background: linear-gradient(155deg, #899f9d, #d6b3a5 60%, #8f6c68); }
+    .hotel-art::before {
+      content: ""; position: absolute; left: 18%; right: 18%; bottom: -18px; height: 145px;
+      border: 8px solid #d6c5a5; border-bottom: 0; border-radius: 65px 65px 0 0;
+      background: repeating-linear-gradient(90deg, transparent 0 20px, #383f3d 20px 31px, transparent 31px 48px),
+        repeating-linear-gradient(0deg, #c0ae8e 0 23px, #e2d0b1 23px 28px);
+      box-shadow: -45px 40px 0 -12px #a5957d, 45px 40px 0 -12px #a5957d;
+    }
+    .budapest::before { border-color: #f0d7c9; background: repeating-linear-gradient(90deg, transparent 0 20px, #6b7774 20px 31px, transparent 31px 48px), repeating-linear-gradient(0deg, #d9b8a8 0 23px, #f1d8cc 23px 28px); }
+    .hotel-tag { position: absolute; top: 14px; left: 14px; border: 1px solid #ffffff50; border-radius: 99px; padding: 5px 10px; background: #182b25c9; color: #f0f8e9; font-size: 11px; }
+    .hotel-content { padding: 19px; }
+    .hotel-content h3 { margin: 4px 0; font: 400 24px Georgia, serif; }
+    .hotel-content p { min-height: 42px; color: var(--ota-muted); }
+    .hotel-content button { margin-top: 16px; border-color: #546e5c; background: transparent; color: #d6ebcf; }
+    .search-results { margin-top: 30px; scroll-margin-top: 90px; }
+    .room-list { display: grid; gap: 10px; }
+    .room-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border: 1px solid #34463d; border-radius: 10px; background: #15211b; }
+    .room-row h3 { margin: 0; font-size: 15px; }
+    .room-row p { font-size: 12px; }
+    .room-row button { background: #293d30; border-color: #546e5c; }
+    .booking-form { display: grid; gap: 14px; max-width: 700px; margin-top: 20px; padding: 20px; border: 1px solid #435b4c; border-radius: 12px; background: #18271e; }
+    .booking-form h3 { margin: 0; font: 400 24px Georgia, serif; }
+    .booking-form .primary { justify-self: start; padding-inline: 20px; }
+    .ota-notice { padding: 13px 15px; border: 1px solid #435b4c; border-radius: 8px; color: #cbd9c8; background: #16271c; }
+    .ota-notice.error-text { border-color: #7d4a4b; color: #ffafb2; background: #321c20; }
+    .ota [hidden] { display: none; }
+    @media (max-width: 920px) {
+      .layout, .chat-shell { grid-template-columns: 1fr; }
+      .chat-card { min-height: 520px; }
+      .ota-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .topbar { flex-direction: column; align-items: stretch; gap: 10px; }
+      nav { display: grid; grid-template-columns: repeat(3, 1fr); }
+      main { padding: 22px 14px 42px; }
+      .page-heading { align-items: start; flex-direction: column; }
+      .form-row { grid-template-columns: 1fr; }
+      .button-row { display: grid; grid-template-columns: 1fr 1fr; }
+      .button-row button { min-height: 42px; }
+      .bubble { max-width: 94%; }
+      .ota-search { margin: -20px 8px 28px; grid-template-columns: 1fr 1fr; }
+      .ota-search .primary { grid-column: 1 / -1; }
+      .hotel-grid { grid-template-columns: 1fr; }
+      .ota-section-head { align-items: start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">H</span>
+      <span>Hospitality Lab<small>External sample application</small></span>
+    </div>
+    <nav aria-label="Main views">
+      <button type="button" role="tab" id="stays-tab" aria-controls="stays" aria-selected="true">Find a Stay</button>
+      <button type="button" role="tab" id="explorer-tab" aria-controls="explorer" aria-selected="false">API Explorer</button>
+      <button type="button" role="tab" id="chat-tab" aria-controls="chat" aria-selected="false">Concierge Chat</button>
+    </nav>
+  </header>
+  <main>
+    <section class="tab-panel ota" id="stays" role="tabpanel" aria-labelledby="stays-tab">
+      <div class="ota-hero">
+        <span class="ota-kicker">A little inspiration for your next trip</span>
+        <h1>Some places stay<br>with you.</h1>
+        <p>Discover two memorable hotels. Pick your dates and find a room for your next story.</p>
+      </div>
+      <form class="ota-search" id="stay-search">
+        <label>Destination
+          <select id="stay-hotel">
+            <option value="PROP-CONTINENTAL">New York · The Continental</option>
+            <option value="PROP-BUDAPEST">St. Moritz · Grand Budapest</option>
+          </select>
+        </label>
+        <label>Check-in<input id="stay-arrival" type="date" required></label>
+        <label>Check-out<input id="stay-departure" type="date" required></label>
+        <label>Adults<select id="stay-adults"><option value="1">1 adult</option><option value="2" selected>2 adults</option><option value="3">3 adults</option><option value="4">4 adults</option></select></label>
+        <button class="primary" type="submit" id="search-stays">Search stays</button>
+      </form>
+      <div class="ota-section-head">
+        <div><span class="ota-kicker">A handpicked collection</span><h2>Places worth the journey</h2><p>Two destinations, each with a story to tell.</p></div>
+        <span class="muted-label">2 featured hotels</span>
+      </div>
+      <div class="hotel-grid">
+        <article class="hotel-card">
+          <div class="hotel-art"><span class="hotel-tag">New York, USA</span></div>
+          <div class="hotel-content"><span class="ota-kicker">The city escape</span><h3>The Continental Hotel</h3><p>A stylish Manhattan base for days in the city and evenings at your own pace.</p><button type="button" data-stay-hotel="PROP-CONTINENTAL">Explore rooms &rarr;</button></div>
+        </article>
+        <article class="hotel-card">
+          <div class="hotel-art budapest"><span class="hotel-tag">St. Moritz, Switzerland</span></div>
+          <div class="hotel-content"><span class="ota-kicker">The alpine retreat</span><h3>The Grand Budapest Hotel</h3><p>A storybook mountain escape with room to unwind and take in the view.</p><button type="button" data-stay-hotel="PROP-BUDAPEST">Explore rooms &rarr;</button></div>
+        </article>
+      </div>
+      <div class="search-results" id="stay-results" hidden>
+        <div class="ota-section-head"><div><span class="ota-kicker">Your stay</span><h2>Available rooms</h2><p id="stay-summary"></p></div></div>
+        <div id="stay-message" class="ota-notice" role="status" hidden></div>
+        <div id="room-list" class="room-list"></div>
+        <form class="booking-form" id="booking-form" hidden>
+          <div><span class="ota-kicker">Almost there</span><h3>Guest details</h3><p id="selected-room"></p></div>
+          <div class="form-row"><label>First name<input name="first_name" required maxlength="80" autocomplete="given-name"></label><label>Last name<input name="last_name" required maxlength="80" autocomplete="family-name"></label></div>
+          <div class="form-row"><label>Email<input name="email" type="email" required maxlength="254" autocomplete="email"></label><label>Phone<input name="phone" type="tel" required maxlength="40" autocomplete="tel"></label></div>
+          <p>Prices are hotel quotes and may change before confirmation. No payment is collected here.</p>
+          <button class="primary" id="confirm-booking" type="submit">Confirm reservation</button>
+        </form>
+      </div>
+    </section>
+    <section class="tab-panel" id="explorer" role="tabpanel" aria-labelledby="explorer-tab" hidden>
+      <div class="page-heading">
+        <div>
+          <h1>API Explorer</h1>
+          <p>Call vendor facades directly and inspect responses, routing, and synced events.</p>
+        </div>
+      </div>
+      <div class="layout">
+        <div class="column">
+          <section class="card">
+            <div class="card-header">
+              <div class="provider-title"><span class="provider-mark">O</span><h2>Oracle OPERA OHIP<small>opera.pms.localhost:8080</small></h2></div>
+            </div>
+            <div class="card-content">
+              <div class="form-row">
+                <label>Hotel ID<input id="hotel-id" value="PROP-CONTINENTAL"></label>
+                <label>Reservation ID<input id="reservation-id" value="BK-1002"></label>
+              </div>
+              <div class="button-row">
+                <button type="button" data-action="opera-list">List Reservations · hybrid</button>
+                <button type="button" data-action="opera-housekeeping">Housekeeping Status · mock-fallback</button>
+                <button type="button" data-action="opera-charge">Post $45 Mendl's Charge · live</button>
+                <button type="button" data-action="opera-check-in">Check In Reservation · live</button>
+              </div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-header">
+              <div class="provider-title"><span class="provider-mark">R</span><h2>RudderStack / Segment<small>rudderstack.cdp.localhost:8080</small></h2></div>
+            </div>
+            <div class="card-content">
+              <label>User ID<input id="user-id" value="GUEST-001"></label>
+              <div class="chips" aria-label="Choose a seeded guest">
+                <span class="muted-label">Quick pick</span>
+                <button type="button" data-guest="GUEST-001">James Bond</button>
+                <button type="button" data-guest="GUEST-002">Tony Stark</button>
+                <button type="button" data-guest="GUEST-003">Homer Simpson</button>
+                <button type="button" data-guest="GUEST-004">Gregory House</button>
+                <button type="button" data-guest="GUEST-005">Michael Scott</button>
+              </div>
+              <div class="button-row">
+                <button type="button" data-action="rudder-profile">Get Profile Traits &amp; Segments · hybrid</button>
+                <button type="button" data-action="rudder-track">Track spa_offer_clicked Event · live</button>
+              </div>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-header">
+              <div class="provider-title"><span class="provider-mark">+</span><h2>Other Vendors<small>Static Microcks fallback demos</small></h2></div>
+            </div>
+            <div class="card-content">
+              <div class="button-row">
+                <button type="button" data-action="mews-customers">Mews: Get Customers</button>
+                <button type="button" data-action="amperity-segments">Amperity: List Segments</button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="column">
+          <section class="card">
+            <div class="card-header"><h2>Live Response Inspector</h2></div>
+            <div class="card-content">
+              <div class="response-top">
+                <div class="method-url" id="request-line">Run an API action to inspect its response.</div>
+                <span class="status" id="response-status">—</span>
+              </div>
+              <div class="header-meta">
+                <span class="resolution" id="resolution-pill">resolution: —</span>
+                <span class="muted-label" id="upstream-header">X-Lab-Upstream: —</span>
+              </div>
+              <pre id="response-body" aria-live="polite">Response JSON will appear here.</pre>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-header">
+              <div><h2>Sync Bridge Feed</h2><p>Recent PMS events forwarded to the CDP.</p></div>
+              <button type="button" id="refresh-bridge">Refresh Sync Bridge</button>
+            </div>
+            <div class="card-content">
+              <pre class="bridge-feed" id="bridge-feed">Select Refresh Sync Bridge to load recent events.</pre>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="chat" role="tabpanel" aria-labelledby="chat-tab" hidden>
+      <div class="page-heading">
+        <div>
+          <h1>Concierge Chat</h1>
+          <p>A ready-to-wire shell for hospitality agents, with visible tool traces.</p>
+        </div>
+        <span class="mode-pill" id="chat-mode">Mode: Stub</span>
+      </div>
+      <div class="chat-shell">
+        <section class="card chat-card">
+          <div class="card-header chat-header">
+            <div><h2>Concierge</h2><p>Ask a question to see the stub response and tool trace.</p></div>
+            <button type="button" id="reset-chat">Reset Conversation</button>
+          </div>
+          <div class="quick-prompts" style="padding: 13px 17px 0">
+            <button type="button" data-prompt="List current reservations at The Continental">List current reservations at The Continental</button>
+            <button type="button" data-prompt="Check Gregory House's profile — should we send him a promo?">Check Gregory House's profile — should we send him a promo?</button>
+            <button type="button" data-prompt="Check in Homer Simpson at The Grand Budapest Hotel">Check in Homer Simpson at The Grand Budapest Hotel</button>
+            <button type="button" data-prompt="Post a $45 Mendl's charge to Tony Stark's folio">Post a $45 Mendl's charge to Tony Stark's folio</button>
+          </div>
+          <div class="messages" id="messages" aria-live="polite"></div>
+          <form class="composer" id="chat-form">
+            <textarea id="chat-input" aria-label="Message" placeholder="Ask the concierge…" required></textarea>
+            <div class="composer-footer">
+              <span class="muted-label">Enter to send · Shift+Enter for a new line</span>
+              <button type="submit" id="send-chat">Send message</button>
+            </div>
+          </form>
+        </section>
+        <aside class="card">
+          <div class="card-header"><div><h2>Tool Trace</h2><p>Calls returned by <code>/api/chat</code></p></div></div>
+          <div class="card-content">
+            <div class="trace-list" id="tool-trace"><span class="empty">Tool calls will appear here.</span></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const messages = [];
+
+    const staySearch = $("#stay-search");
+    const bookingForm = $("#booking-form");
+    let searchedStay = null;
+    let selectedRoom = null;
+    let bookingKey = null;
+    let searchVersion = 0;
+    let bookingPending = false;
+
+    function localDate(offset) {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+
+    $("#stay-arrival").min = localDate(0);
+    $("#stay-arrival").value = localDate(7);
+    $("#stay-departure").value = localDate(9);
+    $("#stay-departure").min = localDate(1);
+
+    function stayNotice(message, error = false) {
+      const notice = $("#stay-message");
+      notice.hidden = false;
+      notice.className = `ota-notice${error ? " error-text" : ""}`;
+      notice.textContent = message;
+    }
+
+    function clearStaySelection() {
+      searchVersion += 1;
+      searchedStay = null;
+      selectedRoom = null;
+      bookingKey = null;
+      $("#stay-results").hidden = true;
+      bookingForm.hidden = true;
+      $("#room-list").replaceChildren();
+    }
+
+    staySearch.addEventListener("change", clearStaySelection);
+    bookingForm.addEventListener("input", () => { bookingKey = null; });
+
+    staySearch.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (bookingPending) return;
+      clearStaySelection();
+      const currentVersion = searchVersion;
+      const stay = {
+        hotel_id: $("#stay-hotel").value,
+        arrival: $("#stay-arrival").value,
+        departure: $("#stay-departure").value,
+        adults: Number($("#stay-adults").value),
+      };
+      $("#stay-results").hidden = false;
+      $("#stay-summary").textContent = `${$("#stay-hotel").selectedOptions[0].textContent} · ${stay.arrival} to ${stay.departure} · ${stay.adults} adult${stay.adults === 1 ? "" : "s"}`;
+      stayNotice("Checking live availability…");
+      $("#search-stays").disabled = true;
+      try {
+        const query = new URLSearchParams(stay);
+        const response = await fetch(`/api/stays/availability?${query}`);
+        const payload = await response.json();
+        if (currentVersion !== searchVersion) return;
+        if (!response.ok) throw new Error(payload.detail || payload.error?.message || `HTTP ${response.status}`);
+        searchedStay = stay;
+        if (!payload.roomTypes.length) {
+          stayNotice("No rooms are available for this stay. Try other dates or a different hotel.");
+          return;
+        }
+        $("#stay-message").hidden = true;
+        payload.roomTypes.forEach((room) => {
+          const row = document.createElement("article");
+          row.className = "room-row";
+          const info = document.createElement("div");
+          const title = document.createElement("h3");
+          title.textContent = room.name;
+          const details = document.createElement("p");
+          const price = new Intl.NumberFormat(undefined, { style: "currency", currency: room.currency }).format(room.total);
+          details.textContent = `Up to ${room.maxAdults} adults · ${room.available} room${room.available === 1 ? "" : "s"} available · ${price} total`;
+          info.append(title, details);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = "Choose room";
+          button.addEventListener("click", () => {
+            if (bookingPending) return;
+            selectedRoom = room;
+            bookingKey = null;
+            $("#selected-room").textContent = `${room.name} · ${stay.arrival} to ${stay.departure} · ${price} quoted total`;
+            bookingForm.hidden = false;
+            $("#stay-message").hidden = true;
+            bookingForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          });
+          row.append(info, button);
+          $("#room-list").append(row);
+        });
+        $("#stay-results").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (error) {
+        if (currentVersion === searchVersion) stayNotice(`Unable to search: ${error.message}`, true);
+      } finally {
+        $("#search-stays").disabled = false;
+      }
+    });
+
+    document.querySelectorAll("[data-stay-hotel]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (bookingPending) return;
+        $("#stay-hotel").value = button.dataset.stayHotel;
+        clearStaySelection();
+        staySearch.requestSubmit();
+      });
+    });
+
+    bookingForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!searchedStay || !selectedRoom || bookingPending) return;
+      bookingPending = true;
+      bookingKey ||= crypto.randomUUID();
+      const fields = Object.fromEntries(new FormData(bookingForm));
+      const payload = { ...searchedStay, ...fields, room_type: selectedRoom.code, booking_key: bookingKey };
+      const controls = [...staySearch.elements, ...bookingForm.elements, ...document.querySelectorAll("[data-stay-hotel], #room-list button")];
+      controls.forEach((control) => { control.disabled = true; });
+      stayNotice("Creating your reservation…");
+      try {
+        const response = await fetch("/api/stays/bookings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || result.error?.message || `HTTP ${response.status}`);
+        const total = result.reservation.amount;
+        const price = typeof total === "number"
+          ? ` Total: ${new Intl.NumberFormat(undefined, { style: "currency", currency: selectedRoom.currency }).format(total)}.`
+          : "";
+        stayNotice(`Reservation confirmed. Confirmation: ${result.reservation.confirmationNumber || result.reservation.reservationId}.${price}`);
+        bookingForm.hidden = true;
+        $("#room-list").replaceChildren();
+        searchedStay = null;
+        selectedRoom = null;
+        bookingKey = null;
+      } catch (error) {
+        stayNotice(`Unable to confirm your reservation: ${error.message}. Retry without changing your details to use the same booking reference.`, true);
+      } finally {
+        bookingPending = false;
+        controls.forEach((control) => { control.disabled = false; });
+      }
+    });
+
+    async function fetchEnvelope(path, options = {}) {
+      const response = await fetch(path, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      });
+      const payload = await response.json();
+      return { response, payload };
+    }
+
+    function showResponse(envelope, fallbackRequest = {}) {
+      const { response, payload } = envelope;
+      const request = payload.request || fallbackRequest;
+      $("#request-line").textContent = request.method && request.url
+        ? `${request.method} ${request.url}` : "Request failed";
+      const status = payload.status ?? response.status;
+      $("#response-status").textContent = `HTTP ${status}`;
+      $("#response-status").className = `status ${status >= 200 && status < 400 ? "good" : "bad"}`;
+      const headers = payload.headers || {};
+      const resolution = headers["x-lab-resolution"] || "—";
+      $("#resolution-pill").textContent = `X-Lab-Resolution: ${resolution}`;
+      $("#resolution-pill").className = `resolution ${resolution}`;
+      $("#upstream-header").textContent = `X-Lab-Upstream: ${headers["x-lab-upstream"] || "—"}`;
+      $("#response-body").textContent = JSON.stringify(payload.body ?? payload, null, 2);
+    }
+
+    async function runAction(path, method = "GET", body, request = {}) {
+      const buttons = [...document.querySelectorAll("button[data-action]")];
+      buttons.forEach((button) => { button.disabled = true; });
+      try {
+        const envelope = await fetchEnvelope(path, {
+          method,
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        });
+        showResponse(envelope, request);
+      } catch (error) {
+        $("#response-status").textContent = "Request error";
+        $("#response-status").className = "status bad";
+        $("#response-body").textContent = error.message;
+      } finally {
+        buttons.forEach((button) => { button.disabled = false; });
+      }
+    }
+
+    const hotelId = () => $("#hotel-id").value.trim();
+    const reservationId = () => $("#reservation-id").value.trim();
+    const userId = () => $("#user-id").value.trim();
+    const encoded = (value) => encodeURIComponent(value);
+    const actionHandlers = {
+      "opera-list": () => runAction(
+        `/api/vendors/opera/reservations?hotel_id=${encoded(hotelId())}`,
+        "GET", undefined,
+        { method: "GET", url: `OPERA /rsv/v1/hotels/${hotelId()}/reservations` },
+      ),
+      "opera-housekeeping": () => runAction(
+        `/api/vendors/opera/housekeeping-status?hotel_id=${encoded(hotelId())}`,
+        "GET", undefined,
+        { method: "GET", url: `OPERA /hsk/v1/hotels/${hotelId()}/housekeepingStatus` },
+      ),
+      "opera-charge": () => runAction(
+        "/api/vendors/opera/charges", "POST",
+        { hotel_id: hotelId(), reservation_id: reservationId(), amount: 45, description: "Mendl's pastry charge" },
+        { method: "POST", url: `OPERA /csh/v1/hotels/${hotelId()}/reservations/${reservationId()}/charges` },
+      ),
+      "opera-check-in": () => runAction(
+        "/api/vendors/opera/check-in", "POST",
+        { hotel_id: hotelId(), reservation_id: reservationId() },
+        { method: "POST", url: `OPERA /fof/v1/hotels/${hotelId()}/reservations/${reservationId()}/checkIns` },
+      ),
+      "rudder-profile": () => runAction(
+        `/api/vendors/rudderstack/profiles/${encoded(userId())}/traits`, "GET", undefined,
+        { method: "GET", url: `RudderStack /v1/profiles/${userId()}/traits` },
+      ),
+      "rudder-track": () => runAction(
+        "/api/vendors/rudderstack/track", "POST",
+        { user_id: userId(), event_name: "spa_offer_clicked", properties: { offer: "wellness-retreat" } },
+        { method: "POST", url: "RudderStack /v1/track" },
+      ),
+      "mews-customers": () => runAction(
+        "/api/vendors/mews/customers", "POST", {},
+        { method: "POST", url: "Mews /api/connector/v1/customers/getAll" },
+      ),
+      "amperity-segments": () => runAction(
+        "/api/vendors/amperity/segments", "GET", undefined,
+        { method: "GET", url: "Amperity /api/v0/segments" },
+      ),
+    };
+
+    document.querySelectorAll("[data-action]").forEach((button) => {
+      button.addEventListener("click", () => actionHandlers[button.dataset.action]());
+    });
+    document.querySelectorAll("[data-guest]").forEach((button) => {
+      button.addEventListener("click", () => { $("#user-id").value = button.dataset.guest; });
+    });
+
+    $("#refresh-bridge").addEventListener("click", async () => {
+      $("#bridge-feed").textContent = "Loading recent events…";
+      try {
+        const { response, payload } = await fetchEnvelope("/api/bridge/events/recent");
+        $("#bridge-feed").textContent = JSON.stringify(payload.body ?? payload, null, 2);
+        if (!response.ok) $("#bridge-feed").classList.add("error-text");
+        else $("#bridge-feed").classList.remove("error-text");
+      } catch (error) {
+        $("#bridge-feed").textContent = error.message;
+        $("#bridge-feed").classList.add("error-text");
+      }
+    });
+
+    function appendMessage(role, content) {
+      const bubble = document.createElement("div");
+      bubble.className = `bubble ${role}`;
+      bubble.textContent = content;
+      $("#messages").append(bubble);
+      $("#messages").scrollTop = $("#messages").scrollHeight;
+    }
+
+    function renderToolCalls(toolCalls) {
+      const trace = $("#tool-trace");
+      trace.replaceChildren();
+      if (!toolCalls || toolCalls.length === 0) {
+        trace.innerHTML = '<span class="empty">No tool calls returned.</span>';
+        return;
+      }
+      toolCalls.forEach((call) => {
+        const details = document.createElement("details");
+        details.className = "trace-card";
+        const summary = document.createElement("summary");
+        const name = document.createElement("strong");
+        name.textContent = call.tool || "unknown tool";
+        const resolution = document.createElement("span");
+        resolution.className = `resolution ${call.resolution || ""}`;
+        resolution.textContent = call.resolution || "unknown";
+        summary.append(name, resolution);
+        const args = document.createElement("div");
+        args.className = "trace-args";
+        args.textContent = `Arguments: ${JSON.stringify(call.arguments || {})}`;
+        const output = document.createElement("pre");
+        output.textContent = JSON.stringify(call.result ?? call.output ?? null, null, 2);
+        details.append(summary, args, output);
+        trace.append(details);
+      });
+    }
+
+    async function sendMessage(text) {
+      if (!text.trim()) return;
+      messages.push({ role: "user", content: text });
+      appendMessage("user", text);
+      $("#chat-input").value = "";
+      $("#send-chat").disabled = true;
+      try {
+        const { response, payload } = await fetchEnvelope("/api/chat", {
+          method: "POST",
+          body: JSON.stringify({ messages }),
+        });
+        if (!response.ok) throw new Error(payload.detail || `HTTP ${response.status}`);
+        messages.push({ role: "assistant", content: payload.reply });
+        appendMessage("assistant", payload.reply);
+        renderToolCalls(payload.tool_calls);
+      } catch (error) {
+        appendMessage("assistant", `Unable to reach the chat service: ${error.message}`);
+      } finally {
+        $("#send-chat").disabled = false;
+        $("#chat-input").focus();
+      }
+    }
+
+    $("#chat-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage($("#chat-input").value);
+    });
+    $("#chat-input").addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        $("#chat-form").requestSubmit();
+      }
+    });
+    document.querySelectorAll("[data-prompt]").forEach((button) => {
+      button.addEventListener("click", () => sendMessage(button.dataset.prompt));
+    });
+
+    $("#reset-chat").addEventListener("click", () => {
+      messages.length = 0;
+      $("#messages").replaceChildren();
+      $("#tool-trace").innerHTML = '<span class="empty">Tool calls will appear here.</span>';
+      appendMessage("assistant", "Hello! I’m your hospitality concierge. What can I help with?");
+    });
+
+    document.querySelectorAll('[role="tab"]').forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll('[role="tab"]').forEach((item) => {
+          item.setAttribute("aria-selected", String(item === tab));
+          document.getElementById(item.getAttribute("aria-controls")).hidden = item !== tab;
+        });
+      });
+    });
+
+    async function loadChatConfig() {
+      try {
+        const response = await fetch("/api/chat/config");
+        const config = await response.json();
+        $("#chat-mode").textContent = `Mode: ${config.mode[0].toUpperCase()}${config.mode.slice(1)}`;
+      } catch {
+        $("#chat-mode").textContent = "Mode: unavailable";
+      }
+    }
+
+    appendMessage("assistant", "Hello! I’m your hospitality concierge. What can I help with?");
+    loadChatConfig();
+  </script>
+</body>
+</html>

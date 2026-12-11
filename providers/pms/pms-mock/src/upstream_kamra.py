@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import date
 from typing import Any
 from urllib.parse import quote
 
@@ -61,6 +62,69 @@ class KamraClient:
     async def get_reservation(self, reservation_id: str) -> dict[str, Any]:
         return await self._reservation(reservation_id)
 
+    async def availability(
+        self, hotel_id: str, arrival: str, departure: str, adults: int = 2
+    ) -> dict[str, Any]:
+        try:
+            start, end = date.fromisoformat(arrival), date.fromisoformat(departure)
+        except ValueError as error:
+            raise ValueError("Dates must use YYYY-MM-DD") from error
+        if start < date.today() or end <= start or (end - start).days > 31:
+            raise ValueError("Choose a future stay of 1 to 31 nights")
+        if not 1 <= adults <= 4:
+            raise ValueError("Choose between 1 and 4 adults")
+        property_row = await self._find_one(
+            "Property",
+            {"short_code": "".join(c for c in hotel_id if c.isalnum())[-6:]},
+            fields=["name"],
+        )
+        room_types = await self._resources(
+            "Room Type",
+            fields=["name", "room_type_code", "room_type_name", "adults_capacity"],
+            filters={"property": property_row["name"], "disabled": 0},
+        )
+        available = []
+        for room_type in room_types:
+            if room_type["adults_capacity"] < adults:
+                continue
+            response = await self._request(
+                "GET",
+                "/api/method/kamra.api.available_rooms",
+                params={
+                    "property": property_row["name"],
+                    "room_type": room_type["name"],
+                    "check_in_date": arrival,
+                    "check_out_date": departure,
+                },
+            )
+            rooms = response.json()["message"]
+            if rooms:
+                quote_response = await self._request(
+                    "GET",
+                    "/api/method/kamra.api.get_quote",
+                    params={
+                        "property": property_row["name"],
+                        "room_type": room_type["name"],
+                        "check_in_date": arrival,
+                        "check_out_date": departure,
+                        "adults": adults,
+                        "children": 0,
+                        "rate_plan": "BAR",
+                    },
+                )
+                quote = quote_response.json()["message"]
+                available.append(
+                    {
+                        "code": room_type["room_type_code"],
+                        "name": room_type["room_type_name"],
+                        "maxAdults": room_type["adults_capacity"],
+                        "available": len(rooms),
+                        "total": quote["amount_after_tax"],
+                        "currency": quote["currency"],
+                    }
+                )
+        return {"hotelId": hotel_id, "arrivalDate": arrival, "departureDate": departure, "roomTypes": available}
+
     async def create_booking(
         self, hotel_id: str, payload: dict[str, Any]
     ) -> dict[str, Any]:
@@ -69,7 +133,12 @@ class KamraClient:
             info.get("guestProfiles"), info.get("guestProfile"), payload.get("guest")
         )
         email = guest_data.get("email") or guest_data.get("emailAddress")
-        guest = await self._find_one("Guest", {"email": email}, fields=["name"])
+        if not email:
+            raise ValueError("Guest email is required")
+        guests = await self._resources(
+            "Guest", fields=["name"], filters={"email": email}, limit=1
+        )
+        guest = guests[0] if guests else None
         property_short_code = "".join(c for c in hotel_id if c.isalnum())[-6:]
         property_row = await self._find_one(
             "Property", {"short_code": property_short_code}, fields=["name"]
@@ -85,29 +154,32 @@ class KamraClient:
             {"property": property_row["name"], "room_type_code": room_type_code},
             fields=["name", "room_type_name"],
         )
-        rooms = await self._resources(
-            "Room",
-            fields=["name", "room_number"],
-            filters={
-                "property": property_row["name"],
-                "room_type": room_type["name"],
-            },
-            limit=1,
-        )
-        room = rooms[0] if rooms else None
-        if not room:
-            raise LookupError(f"No room is configured for room type {room_type_code}")
         dates = self._first_dict(info.get("stayDates"), info.get("roomStay"))
         start = dates.get("arrivalDate") or dates.get("startDate") or dates.get("check_in_date")
         end = dates.get("departureDate") or dates.get("endDate") or dates.get("check_out_date")
         if not start or not end:
             raise ValueError("Reservation payload must include arrival and departure dates")
+        if guest is None:
+            given_name = guest_data.get("givenName") or guest_data.get("firstName")
+            surname = guest_data.get("surname") or guest_data.get("lastName")
+            if not given_name or not surname:
+                raise ValueError("Guest first and last names are required")
+            response = await self._request(
+                "POST",
+                "/api/resource/Guest",
+                json={
+                    "first_name": given_name,
+                    "last_name": surname,
+                    "email": email,
+                    "phone": guest_data.get("phoneNumber") or guest_data.get("phone"),
+                },
+            )
+            guest = response.json()["data"]
         result = await self._method(
             "kamra.api.create_booking",
             {
                 "property": property_row["name"],
                 "room_type": room_type_code,
-                "room": room["name"],
                 "check_in_date": str(start)[:10],
                 "check_out_date": str(end)[:10],
                 "guest": guest["name"],

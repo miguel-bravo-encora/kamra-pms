@@ -14,8 +14,22 @@ class OperaTranslator:
         method: str,
         path: str,
         payload: dict[str, Any],
+        query: dict[str, str] | None = None,
     ) -> tuple[dict[str, Any], str] | None:
         parts = path.strip("/").split("/")
+        if (
+            method == "GET"
+            and len(parts) == 5
+            and parts[:3] == ["inv", "v1", "hotels"]
+            and parts[4] == "availability"
+        ):
+            params = query or {}
+            start = params.get("arrivalDate")
+            end = params.get("departureDate")
+            if not start or not end:
+                raise ValueError("arrivalDate and departureDate are required")
+            adults = int(params.get("adults", "2"))
+            return await self.kamra.availability(parts[3], start, end, adults), "live"
         if (
             len(parts) < 5
             or parts[0] not in {"rsv", "fof", "csh"}
