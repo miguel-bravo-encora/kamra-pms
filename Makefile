@@ -1,4 +1,4 @@
-.PHONY: up down logs reset status seed-pms seed-cdp seed sample-app
+.PHONY: up down logs reset status seed-pms seed-cdp seed sample-app sample-app-run
 
 up:
 	docker compose up -d

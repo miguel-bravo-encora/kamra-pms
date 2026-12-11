@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from clients import amperity, mews, opera, rudderstack
 from clients.common import VendorRequestError
+from agent import chat_with_tools, discover_mcp_tools
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -215,37 +216,11 @@ async def recent_bridge_events() -> dict[str, Any]:
 
 
 @app.get("/api/chat/config")
-async def chat_config() -> dict[str, str]:
-    return {
-        "mode": "stub",
-        "mcp_pms_url": os.getenv(
-            "MCP_PMS_URL", "http://mcp-pms.localhost:8080/mcp"
-        ),
-        "mcp_cdp_url": os.getenv(
-            "MCP_CDP_URL", "http://mcp-cdp.localhost:8080/mcp"
-        ),
-    }
+async def chat_config() -> dict[str, Any]:
+    return await discover_mcp_tools()
 
 
 @app.post("/api/chat")
 async def chat(body: ChatRequest) -> dict[str, Any]:
-    # STEP 8: Replace stub with LLM + MCP client orchestration
-    return {
-        "reply": (
-            "[Stub mode] Received your message. Wire MCP servers and an LLM in "
-            "Steps 7–8 to execute live hospitality tools."
-        ),
-        "tool_calls": [
-            {
-                "tool": "example.list_reservations",
-                "arguments": {"hotel_id": "PROP-CONTINENTAL"},
-                "resolution": "stub",
-                "result": {
-                    "note": (
-                        "Placeholder trace entry — real MCP tool outputs will "
-                        "appear here."
-                    )
-                },
-            }
-        ],
-    }
+    messages = [{"role": message.role, "content": message.content} for message in body.messages]
+    return await chat_with_tools(messages)

@@ -59,6 +59,8 @@ hospitality-lab/
   COMPOSE_PROFILES=pms-kamra,cdp-mock make up
   COMPOSE_PROFILES=pms-mock,cdp-mock make up
   ```
+- **Full stack with MCP:** `COMPOSE_PROFILES=pms-kamra,pms-mock,cdp-unomi,cdp-mock,mcp make up`
+- **MCP endpoints:** `http://mcp-pms.localhost:8080/mcp` and `http://mcp-cdp.localhost:8080/mcp`
 - **Adding a New Provider:**
   1. Create `providers/<pms|cdp>/<name>/compose.yml` with `profiles: [<type>-<name>]`.
   2. Add its `include:` entry to the root `compose.yml`.

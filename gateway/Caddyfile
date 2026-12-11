@@ -52,3 +52,15 @@ http://amperity.cdp.localhost:8080 {
 		header_up X-Lab-Vendor amperity
 	}
 }
+
+http://mcp-pms.localhost:8080 {
+	reverse_proxy mcp-pms:8000 {
+		flush_interval -1
+	}
+}
+
+http://mcp-cdp.localhost:8080 {
+	reverse_proxy mcp-cdp:8000 {
+		flush_interval -1
+	}
+}

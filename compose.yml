@@ -4,6 +4,8 @@ include:
   - path: services/mock-hub/compose.yml
   - path: providers/pms/pms-mock/compose.yml
   - path: providers/cdp/cdp-mock/compose.yml
+  - path: services/mcp-pms/compose.yml
+  - path: services/mcp-cdp/compose.yml
 
 services:
   gateway:
@@ -25,6 +27,8 @@ services:
           - rudderstack.cdp.localhost
           - segment.cdp.localhost
           - amperity.cdp.localhost
+          - mcp-pms.localhost
+          - mcp-cdp.localhost
 
   sync-bridge:
     build:

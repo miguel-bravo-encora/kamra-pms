@@ -1,0 +1,12 @@
+services:
+  mcp-cdp:
+    build:
+      context: .
+    profiles: ["mcp"]
+    restart: unless-stopped
+    environment:
+      RUDDERSTACK_BASE_URL: http://rudderstack.cdp.localhost:8080
+    networks:
+      lab-net:
+        aliases:
+          - mcp-cdp

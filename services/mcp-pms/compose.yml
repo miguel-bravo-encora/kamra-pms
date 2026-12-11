@@ -1,0 +1,12 @@
+services:
+  mcp-pms:
+    build:
+      context: .
+    profiles: ["mcp"]
+    restart: unless-stopped
+    environment:
+      OPERA_BASE_URL: http://opera.pms.localhost:8080
+    networks:
+      lab-net:
+        aliases:
+          - mcp-pms

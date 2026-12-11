@@ -135,6 +135,23 @@
     .bubble { max-width: min(85%, 680px); border: 1px solid var(--line); border-radius: 13px; padding: 11px 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .bubble.assistant { align-self: flex-start; background: #172433; }
     .bubble.user { align-self: flex-end; border-color: #315b81; background: #1b3853; }
+    .bubble.assistant { white-space: normal; }
+    .bubble-markdown > :first-child { margin-top: 0; }
+    .bubble-markdown > :last-child { margin-bottom: 0; }
+    .bubble-markdown p, .bubble-markdown ul, .bubble-markdown ol, .bubble-markdown blockquote, .bubble-markdown table, .bubble-markdown pre { margin: 7px 0; }
+    .bubble-markdown ul, .bubble-markdown ol { padding-left: 22px; }
+    .bubble-markdown li { margin: 3px 0; }
+    .bubble-markdown h1, .bubble-markdown h2, .bubble-markdown h3, .bubble-markdown h4 { margin: 12px 0 6px; line-height: 1.25; }
+    .bubble-markdown h1 { font-size: 20px; }
+    .bubble-markdown h2 { font-size: 18px; }
+    .bubble-markdown h3, .bubble-markdown h4 { font-size: 15px; }
+    .bubble-markdown blockquote { border-left: 3px solid #587999; padding-left: 10px; color: #b9c9d9; }
+    .bubble-markdown code { border-radius: 4px; padding: 1px 4px; background: #09111a; color: #d9eaff; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .bubble-markdown pre { max-height: 360px; padding: 10px; }
+    .bubble-markdown pre code { padding: 0; background: transparent; }
+    .bubble-markdown a { color: #91caff; text-decoration: underline; }
+    .bubble-markdown table { width: 100%; border-collapse: collapse; }
+    .bubble-markdown th, .bubble-markdown td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
     .composer { display: grid; gap: 11px; padding: 15px 17px; border-top: 1px solid var(--line); }
     .composer textarea { min-height: 76px; resize: vertical; }
     .composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -381,7 +398,7 @@
       <div class="chat-shell">
         <section class="card chat-card">
           <div class="card-header chat-header">
-            <div><h2>Concierge</h2><p>Ask a question to see the stub response and tool trace.</p></div>
+            <div><h2>Concierge</h2><p>Ask a hospitality question and inspect the MCP tool trace.</p></div>
             <button type="button" id="reset-chat">Reset Conversation</button>
           </div>
           <div class="quick-prompts" style="padding: 13px 17px 0">
@@ -663,10 +680,164 @@
       }
     });
 
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderInlineMarkdown(text) {
+      let escaped = escapeHtml(text);
+      const codeTokens = [];
+      escaped = escaped.replace(/`([^`]+)`/g, (_, code) => {
+        const token = `\u0000CODE${codeTokens.length}\u0000`;
+        codeTokens.push(`<code>${code}</code>`);
+        return token;
+      });
+      escaped = escaped.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, label, href) => {
+        if (!/^https?:\/\//i.test(href) && !/^mailto:/i.test(href)) return label;
+        return `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+      });
+      escaped = escaped
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+        .replace(/~~([^~]+)~~/g, "<s>$1</s>")
+        .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+        .replace(/_([^_\n]+)_/g, "<em>$1</em>");
+      codeTokens.forEach((html, index) => {
+        escaped = escaped.replace(`\u0000CODE${index}\u0000`, html);
+      });
+      return escaped;
+    }
+
+    function splitTableRow(line) {
+      return line.trim().replace(/^\\||\\|$/g, "").split(/\s*\|\s*/).map((cell) => cell.trim());
+    }
+
+    function renderMarkdown(markdown) {
+      const lines = String(markdown).replace(/\r\n?/g, "\n").split("\n");
+      const html = [];
+
+      for (let index = 0; index < lines.length;) {
+        const line = lines[index];
+        if (!line.trim()) {
+          index++;
+          continue;
+        }
+
+        if (line.startsWith("```")) {
+          const language = line.slice(3).trim();
+          const code = [];
+          index++;
+          while (index < lines.length && !lines[index].startsWith("```")) {
+            code.push(lines[index]);
+            index++;
+          }
+          if (index < lines.length) index++;
+          const className = language ? ` class="language-${escapeHtml(language)}"` : "";
+          html.push(`<pre><code${className}>${escapeHtml(code.join("\n"))}</code></pre>`);
+          continue;
+        }
+
+        const heading = line.match(/^#{1,4}\s+(.+)$/);
+        if (heading) {
+          const level = line.match(/^#+/)[0].length;
+          html.push(`<h${level}>${renderInlineMarkdown(heading[1])}</h${level}>`);
+          index++;
+          continue;
+        }
+
+        if (/^ {0,3}((\*\s*){3}|(-\s*){3}|(_\s*){3})$/.test(line)) {
+          html.push("<hr>");
+          index++;
+          continue;
+        }
+
+        if (/^>\s?/.test(line)) {
+          const quote = [];
+          while (index < lines.length && /^>\s?/.test(lines[index])) {
+            quote.push(lines[index].replace(/^>\s?/, ""));
+            index++;
+          }
+          html.push(`<blockquote>${renderInlineMarkdown(quote.join("<br>"))}</blockquote>`);
+          continue;
+        }
+
+        if (/^\s*[-+*]\s+/.test(line)) {
+          const items = [];
+          while (index < lines.length && /^\s*[-+*]\s+/.test(lines[index])) {
+            items.push(renderInlineMarkdown(lines[index].replace(/^\s*[-+*]\s+/, "")));
+            index++;
+          }
+          html.push(`<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`);
+          continue;
+        }
+
+        if (/^\s*\d+[.)]\s+/.test(line)) {
+          const items = [];
+          while (index < lines.length && /^\s*\d+[.)]\s+/.test(lines[index])) {
+            items.push(renderInlineMarkdown(lines[index].replace(/^\s*\d+[.)]\s+/, "")));
+            index++;
+          }
+          html.push(`<ol>${items.map((item) => `<li>${item}</li>`).join("")}</ol>`);
+          continue;
+        }
+
+        if (
+          index + 1 < lines.length &&
+          line.includes("|") &&
+          /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(lines[index + 1])
+        ) {
+          const headers = splitTableRow(line);
+          index += 2;
+          const rows = [];
+          while (index < lines.length && lines[index].includes("|") && lines[index].trim()) {
+            rows.push(splitTableRow(lines[index]));
+            index++;
+          }
+          html.push("<table>");
+          html.push(`<thead><tr>${headers.map((cell) => `<th>${renderInlineMarkdown(cell)}</th>`).join("")}</tr></thead>`);
+          html.push("<tbody>");
+          for (const row of rows) {
+            html.push(`<tr>${row.map((cell) => `<td>${renderInlineMarkdown(cell)}</td>`).join("")}</tr>`);
+          }
+          html.push("</tbody></table>");
+          continue;
+        }
+
+        const paragraph = [];
+        while (
+          index < lines.length &&
+          lines[index].trim() &&
+          !/^#{1,4}\s+/.test(lines[index]) &&
+          !/^ {0,3}>/.test(lines[index]) &&
+          !/^\s*[-+*]\s+/.test(lines[index]) &&
+          !/^\s*\d+[.)]\s+/.test(lines[index]) &&
+          !lines[index].startsWith("```")
+        ) {
+          paragraph.push(lines[index]);
+          index++;
+        }
+        html.push(`<p>${paragraph.map((part) => renderInlineMarkdown(part)).join("<br>")}</p>`);
+      }
+
+      return html.join("");
+    }
+
     function appendMessage(role, content) {
       const bubble = document.createElement("div");
       bubble.className = `bubble ${role}`;
-      bubble.textContent = content;
+      if (role === "assistant") {
+        const markdown = document.createElement("div");
+        markdown.className = "bubble-markdown";
+        markdown.innerHTML = renderMarkdown(content);
+        bubble.append(markdown);
+      } else {
+        bubble.textContent = content;
+      }
       $("#messages").append(bubble);
       $("#messages").scrollTop = $("#messages").scrollHeight;
     }
