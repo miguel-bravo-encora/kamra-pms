@@ -1,5 +1,34 @@
 # Hospitality Lab
 
+## TL;DR
+
+Hospitality Lab is a local Docker Compose environment for testing a modern hospitality stack. It combines a Property Management System (PMS), a Customer Data Platform (CDP), an event-sync bridge, MCP tools, API mock facades, and a single gateway.
+
+- The PMS is the source of truth for rooms, rates, bookings, and guest activity.
+- The CDP stores customer profiles and behavior from normalized PMS events.
+- Swap providers with Compose profiles without changing the core APIs or MCP tools.
+- Seed the lab through HTTP APIs, then open the PMS, CDP, Microcks, or MCP endpoints.
+
+```bash
+git clone git@github.coforge:EncoraSparkProgram/hospitality-lab.git
+cd hospitality-lab
+git submodule update --init --recursive
+cp .env.example .env                 # Set the local passwords
+make up                              # Start the configured stack
+make status                          # Confirm services are running
+make seed                            # Seed the PMS, then the CDP
+make logs                            # Follow service logs
+```
+
+To run the sample app on the host:
+
+```bash
+cp examples/sample-app/.env.example examples/sample-app/.env
+make sample-app
+```
+
+Open [PMS](http://pms.localhost:8080/kamra), [CDP](http://cdp.localhost:8080/ui/unomi/), or [Microcks](http://mocks.localhost:8080). Stop the stack with `make down`; `make reset` permanently removes all lab data.
+
 ## Run locally
 
 The lab runs with Docker Compose. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (including the Compose plugin), Git, and `make`.
@@ -12,13 +41,39 @@ cd hospitality-lab
 git submodule update --init --recursive
 ```
 
-Create your local environment file and set unique passwords:
+Create the root environment file and set unique passwords:
 
 ```bash
 cp .env.example .env
 ```
 
 Edit `.env` and replace `KAMRA_ADMIN_PASSWORD` and `KAMRA_DB_PASSWORD` with values for your local instance. `.env` is ignored by Git and should not be committed.
+
+Several environment files are available:
+
+| File | Purpose |
+| --- | --- |
+| `.env` | Required by Docker Compose for profiles, ports, Kamra credentials, Unomi credentials, and sync settings. |
+| `examples/sample-app/.env` | Optional host-run sample-app settings: service URLs, LLM endpoint/model/API key, port, and Mews tokens. |
+| `providers/pms/kamra/repo/deploy/.env.example` | Optional standalone Kamra deployment template, not used by the lab's root Docker Compose stack. |
+
+The sample app uses its own environment file:
+
+```bash
+cp examples/sample-app/.env.example examples/sample-app/.env
+```
+
+The default Ollama settings require a locally running model:
+
+```env
+LLM_BASE_URL=http://localhost:11434/v1
+LLM_API_KEY=ollama
+LLM_MODEL=qwen2.5:7b
+LLM_PROVIDER=openai
+SAMPLE_APP_PORT=3000
+```
+
+Alternatively, configure an OpenAI-compatible Gemini, LM Studio, or OpenAI endpoint in `examples/sample-app/.env`. Keep API keys out of Git.
 
 Start the stack:
 
@@ -51,6 +106,23 @@ COMPOSE_PROFILES=pms-kamra,pms-mock,cdp-unomi,cdp-mock make up
 In the Microcks UI, browse **APIs & Services** to inspect the imported OPERA OHIP, Mews Connector, RudderStack/Segment, and Amperity examples. The catalog is also available at [http://mocks.localhost:8080/api/services](http://mocks.localhost:8080/api/services). Facades proxy vendor API requests to Microcks when no live translator applies or the corresponding upstream is unavailable; the caller-facing vendor URLs do not include Microcks' `/rest/{service}/{version}` prefix.
 
 To add examples, put reviewed `*.default.openapi.yaml` specs (tagged with `x-lab-vendor`) or optional `*.default.postman_collection.json` overlays in the provider's `specs/` directory. They are imported at facade startup; after editing or adding files to a running stack, call `POST /_lab/reload` on that provider's vendor hostname.
+
+### Run the sample app
+
+Start the lab with live providers and mock fallbacks, including MCP services:
+
+```bash
+COMPOSE_PROFILES=pms-kamra,pms-mock,cdp-unomi,cdp-mock,mcp make up
+```
+
+Then, in a second terminal, configure and start the sample app on the host:
+
+```bash
+cp examples/sample-app/.env.example examples/sample-app/.env
+make sample-app
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Set `SAMPLE_APP_PORT` to change the port. The app provides live hotel availability and booking, vendor API exploration, sync-event viewing, and an optional MCP-backed concierge chat.
 
 Seed the configured PMS and CDP baselines independently, or run both in order:
 
@@ -96,13 +168,32 @@ The root Compose stack includes Kamra, Unomi, the Caddy gateway, and optional ve
 
 ## Repository layout
 
-- `compose.yml` and `Makefile` — local Compose entry point and common lifecycle commands.
-- `gateway/` — Caddy routing for externally accessible services.
-- `providers/pms/` and `providers/cdp/` — provider-specific Compose definitions and configuration.
-- `services/sync-bridge/` — adapters for normalizing PMS events and delivering them to a CDP.
-- `services/mcp/` — vendor-neutral PMS and CDP MCP tools backed by provider adapters.
-- `fixtures/data/` — canonical YAML for properties, guests, and guest-lifecycle scenarios.
-- `fixtures/seeder/` — API-driven fixture seeding; provider databases are not written directly.
+```text
+hospitality-lab/
+├── compose.yml             # Core services and provider includes
+├── Makefile                # Start, stop, log, seed, and reset commands
+├── .env.example            # Compose profiles and local credentials
+├── gateway/Caddyfile       # Host-based routing through Caddy
+├── providers/
+│   ├── pms/                # Kamra and PMS mock providers
+│   └── cdp/                # Unomi and CDP mock providers
+├── services/
+│   ├── sync-bridge/        # PMS event normalization and CDP delivery
+│   ├── mcp-pms/            # Vendor-neutral PMS MCP server
+│   ├── mcp-cdp/            # Vendor-neutral CDP MCP server
+│   └── mock-hub/           # Shared Microcks mock hub
+├── fixtures/
+│   ├── data/               # Properties, guests, and lifecycle scenarios
+│   └── seeder/             # API-only data seeders
+└── examples/sample-app/    # Example client application
+```
+
+- `compose.yml` and `Makefile` are the main local entry points.
+- `gateway/` exposes provider, MCP, bridge, and mock routes through Caddy.
+- `providers/pms/` and `providers/cdp/` contain provider-specific Compose definitions and assets.
+- `services/sync-bridge/` translates PMS events and delivers them to the active CDP.
+- `services/mcp-pms/` and `services/mcp-cdp/` expose stable, vendor-neutral MCP tools.
+- `fixtures/data/` contains canonical YAML data; `fixtures/seeder/` writes it exclusively through provider APIs.
 
 ## Design principles
 
@@ -123,4 +214,5 @@ The root Compose stack includes Kamra, Unomi, the Caddy gateway, and optional ve
 | `make seed-pms` | Seed the active PMS through its HTTP API. |
 | `make seed-cdp` | Seed the active CDP through its HTTP API. |
 | `make seed` | Seed the PMS, then the CDP. |
+| `make sample-app` | Run the sample app on the host at `http://127.0.0.1:3000` by default. |
 | `make reset` | Stop services and delete named volumes and local service data. |
