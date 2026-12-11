@@ -27,7 +27,16 @@ cp examples/sample-app/.env.example examples/sample-app/.env
 make sample-app
 ```
 
-Open [PMS](http://pms.localhost:8080/kamra), [CDP](http://cdp.localhost:8080/ui/unomi/), or [Microcks](http://mocks.localhost:8080). Stop the stack with `make down`; `make reset` permanently removes all lab data.
+### Open the lab
+
+| URL | What it opens |
+| --- | --- |
+| [PMS](http://pms.localhost:8080/kamra) | Kamra: rooms, rates, bookings, check-in, and folio data. |
+| [CDP](http://cdp.localhost:8080/ui/unomi/) | Unomi: guest profiles, traits, events, and segments. |
+| [Microcks](http://mocks.localhost:8080) | Mock and API catalog for PMS/CDP integrations. |
+| [Sample app](http://127.0.0.1:3000) | Host-run booking demo, API explorer, and MCP concierge chat. |
+
+Run `make seed` to load the brief guest and property data plus lifecycle scenarios from [fixtures/data/](fixtures/data/), covering booking, check-in/out, folio activity, feedback, and abandoned checkouts. Stop the stack with `make down`; `make reset` permanently removes all lab data.
 
 ## Run locally
 
